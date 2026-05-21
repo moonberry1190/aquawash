@@ -1,0 +1,6 @@
+DirectoryIndex index.php
+
+# Long Admin AI chats (PHP calls FastAPI -> Ollama). Ignored by some hosts; chat.php also calls set_time_limit.
+<IfModule php_module>
+    php_value max_execution_time 900
+</IfModule>

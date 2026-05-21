@@ -1,0 +1,13 @@
+# Block direct HTTP access to generated invoice PDFs.
+# Downloads must go through admin-web/api/customer/invoices/download.php
+# (Bearer auth + ownership check) or admin-web/php/invoices/download.php
+# (admin session). This is defence-in-depth -- the storage path is also
+# unguessable thanks to the per-invoice number.
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+</IfModule>

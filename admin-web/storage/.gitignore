@@ -1,0 +1,2 @@
+# Generated invoice PDFs are reproducible from DB rows -- don't commit them.
+invoices/*.pdf

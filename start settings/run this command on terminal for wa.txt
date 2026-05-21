@@ -1,0 +1,7 @@
+run this command on terminal for wampp and llm 
+.\start_wamp_and_llm.bat
+
+to run customer app
+cd C:\wamp64\www\final\customer-app
+.\frun.bat    
+

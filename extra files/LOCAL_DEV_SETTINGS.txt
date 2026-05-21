@@ -1,0 +1,90 @@
+================================================================================
+Aqua Wash — local development settings (reference)
+================================================================================
+  See also:  HANDOFF.md  (work summary, files touched, verification, follow-ups)
+  New PC + WAMP:  CURSOR_AGENT_NEW_PC_WAMP.md  (Cursor agent migration playbook)
+
+Update the Flutter file below if you change XAMPP port, folder name, or host.
+This file is only notes — it does not configure the app by itself.
+================================================================================
+
+XAMPP / Apache
+----------------
+  Apache listen port (this environment):     8080
+  Web root path segment for this project:     /final
+  API root (browser / Postman, same machine):
+    http://localhost:8080/final/admin-web/api/
+  Health check (expected JSON "status":"ok" from index):
+    GET http://localhost:8080/final/admin-web/api/
+
+================================================================================
+
+Android emulator → your PC
+--------------------------
+  The emulator cannot use "localhost" for the dev machine. Use 10.0.2.2
+  and the same port and path as above.
+  Base URL used in code:
+    http://10.0.2.2:8080/final/admin-web/api
+
+  flutter_stripe (checkout):
+    - MainActivity must extend FlutterFragmentActivity.
+      android/app/src/main/kotlin/.../MainActivity.kt
+    - LaunchTheme / NormalTheme must use Theme.MaterialComponents* (not
+      platform android:Theme).  android/.../res/values/styles.xml
+    - Material:  com.google.android.material:material  in app/build.gradle.kts
+
+================================================================================
+
+Where the app reads the API URL (edit here when port/path changes)
+--------------------------------------------------------------------
+  File:  customer-app/lib/core/api/api_client.dart
+  Function:  resolveApiBaseUrl()
+
+  Current effective URLs (verify they match this file after edits):
+    Android:  http://10.0.2.2:8080/final/admin-web/api
+    Other:     http://localhost:8080/final/admin-web/api
+
+================================================================================
+
+HTTP client timeouts (Dio, same file as above)
+------------------------------------------------
+  connectTimeout:  30 seconds
+  sendTimeout:     30 seconds
+  receiveTimeout:  45 seconds
+  (Checkout can be slow: PHP + DB + Stripe on first request.)
+
+================================================================================
+
+Stripe (test mode)
+------------------
+  Do not commit real production keys. Use Stripe Dashboard test keys.
+
+  Client (publishable key + merchant display):
+    customer-app/lib/core/config/stripe_config.dart
+    - kStripePublishableKey        (pk_test_...)
+    - kStripeMerchantCountryCode   (e.g. US to match server)
+    - kStripeMerchantName
+
+  Server (secret key + same publishable + currency):
+    admin-web/api/config/stripe.php
+    - secret_key, publishable_key, currency, merchant_country, merchant_name
+
+  Keys must be from the same Stripe account. Secret key is server-only.
+
+================================================================================
+
+Stripe init at app start
+------------------------
+  customer-app/lib/main.dart
+  (publishable key applied if isStripeConfigured; checkout may override
+   from the API response.)
+
+================================================================================
+
+If the API port changes (e.g. 80 instead of 8080)
+-------------------------------------------------
+  1. Set resolveApiBaseUrl() in customer-app/.../api_client.dart
+  2. Update the "Base URL" lines in THIS file to match
+  3. Full restart the Flutter app (not only hot reload)
+
+================================================================================

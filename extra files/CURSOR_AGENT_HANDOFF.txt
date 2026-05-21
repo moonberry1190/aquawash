@@ -1,0 +1,77 @@
+================================================================================
+  SMART VEHICLE / AQUA WASH — HANDOFF FOR OTHER PC + CURSOR AI
+================================================================================
+Use this file when opening the project on another machine (e.g. WAMP on :8080).
+Paste or @-mention it in Cursor so the agent has the same context.
+
+  NEW LAPTOP / WAMP MIGRATION (step-by-step for Cursor agents):
+    See CURSOR_AGENT_NEW_PC_WAMP.md in this same folder — full playbook:
+    PHP extensions, config.local.php, PostgreSQL, Composer, Flutter URLs,
+    ml/loyalty_ml/.env alignment, smoke tests.
+
+--------------------------------------------------------------------------------
+STACK
+--------------------------------------------------------------------------------
+  - Backend: PHP under admin-web/ (Apache — XAMPP or WAMP, often port 8080)
+  - API:     admin-web/api/  (REST entry via admin-web/api/index.php pattern)
+  - DB:      PostgreSQL (NOT MySQL). Connection: admin-web/php/includes/config.php
+             with overrides in config.local.php (same path; create if missing).
+  - Mobile:  Flutter app in customer-app/
+
+--------------------------------------------------------------------------------
+LOCAL URLS (adjust folder name if not "final")
+--------------------------------------------------------------------------------
+  Admin (browser):     http://localhost:8080/final/admin-web/php/dashboard.php
+  API base:            http://localhost:8080/final/admin-web/api
+  Android emulator:    http://10.0.2.2:8080/final/admin-web/api  (host PC)
+  Physical phone (LAN): http://<PC_LAN_IP>:8080/final/admin-web/api
+
+  Flutter sets this in: customer-app/lib/core/api/api_client.dart
+  Change path if the project is not under /final/ on the server.
+
+--------------------------------------------------------------------------------
+FILES TO COPY / NOT LOSE WHEN MIGRATING
+--------------------------------------------------------------------------------
+  Must bring or recreate:
+    - admin-web/php/includes/config.local.php     (DB host, user, password, db name)
+    - admin-web/api/config/company.local.json    (optional; business details from Admin → Settings)
+    - admin-web/storage/invoices/                (optional; generated PDFs if you need them)
+    - customer-app/assets/images/brand_logo.png  (if you use custom branding)
+
+  Regenerate on new PC (do not rely on copying):
+    - customer-app/build/, .dart_tool/           → flutter pub get / flutter run
+    - admin-web/vendor/                          → composer install in admin-web (if not copied)
+
+--------------------------------------------------------------------------------
+DATABASE ON NEW PC
+--------------------------------------------------------------------------------
+  Install PostgreSQL; create database; restore from pg_dump (or run DB/*.sql
+  migrations in order on a fresh DB if that is your process).
+  Without a restored DB, admin login and APIs will fail.
+
+--------------------------------------------------------------------------------
+AFTER COPY — QUICK CHECKLIST
+--------------------------------------------------------------------------------
+  [ ] PostgreSQL running; config.local.php points to it; PHP pdo_pgsql enabled
+  [ ] Site opens: /final/admin-web/php/...
+  [ ] If Flutter: customer-app → flutter pub get; set api base URL if path/port differs
+  [ ] Windows Firewall: allow port 8080 if testing from phone
+
+--------------------------------------------------------------------------------
+USEFUL PATHS FOR CODE SEARCH
+--------------------------------------------------------------------------------
+  Admin session auth:   admin-web/php/includes/auth.php
+  API bootstrap:        admin-web/api/_bootstrap.php
+  Customer API client:  customer-app/lib/core/api/api_client.dart
+  Invoice PDF:          admin-web/api/_lib/invoice_pdf.php
+  SQL migrations:       DB/
+
+--------------------------------------------------------------------------------
+CURSOR TIP
+--------------------------------------------------------------------------------
+  @-file this handoff in chat when starting work on the new laptop so the agent
+  knows ports, DB type, and folder layout without re-discovering them.
+
+================================================================================
+  End of handoff
+================================================================================

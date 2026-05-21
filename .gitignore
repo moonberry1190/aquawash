@@ -1,0 +1,31 @@
+# Local secrets (copy examples and fill in locally)
+admin-web/php/includes/config.local.php
+admin-web/api/config/stripe.php
+
+# PHP dependencies (run: cd admin-web && composer install)
+admin-web/vendor/
+
+# Python virtualenv (admin AI)
+admin-web/ai/.venv/
+**/__pycache__/
+*.pyc
+
+# Flutter / Dart
+customer-app/.dart_tool/
+customer-app/.flutter-plugins-dependencies
+customer-app/build/
+customer-app/.idea/
+customer-app/*.iml
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local notes with secrets
+extra files/stripe settings.txt
+
+# Logs
+*.log

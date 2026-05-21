@@ -1,0 +1,498 @@
+AQUA WASH CUSTOMER APP — PROGRESS & HANDOFF
+============================================
+Workspace: C:\xampp\htdocs\final\
+Last updated: April 2026 (admin/customer sync pass)
+Pair this with: CUSTOMER_APP_HANDOFF_SUMMARY.md (full detail) and
+                admin-web/Extra docs/app requirements.txt (product scope).
+
+--------------------------------------------
+1. TECH / RUNTIME
+--------------------------------------------
+- Customer app: Flutter (customer-app/), Riverpod + go_router + Dio.
+- Backend API:  PHP under admin-web/api/ (JSON, bearer-token auth).
+- DB:           PostgreSQL (same schema as admin). See DB/working schema db.txt.
+- Web pages:    plain PHP on Apache (XAMPP) at port 8080 (IIS owns 80).
+- API base URL (already correct in lib/core/api/api_client.dart):
+    * Android emulator -> http://10.0.2.2:8080/final/admin-web/api
+    * Desktop / iOS    -> http://localhost:8080/final/admin-web/api
+
+--------------------------------------------
+2. WHAT IS DONE
+--------------------------------------------
+
+[PHASE I — AUTH, complete]
+- Splash -> Onboarding -> Login on every app launch.
+- Sign Up (email + optional phone, NO country code, NO Apple option)
+  inserts into public.users + public.user_auth_accounts + public.user_api_tokens
+  and returns bearer token.
+- Login by email or phone, bearer persisted, auto re-login on relaunch
+  via AuthController._bootstrap() + AuthStorage.
+- Forgot Password: email-link reset via admin-web/reset_password.php
+  (dev mode: link is logged + returned in API response, no SMTP).
+  On reset: revokes ALL active rows in user_api_tokens (forces re-login everywhere).
+- Logout clears stored token.
+
+[PHASE II — latest session]
+a) Google Sign-In / OAuth — REMOVED (email+password only). Do not re-add unless product asks.
+
+b) Home screen -> real data (single upcoming booking)
+   - Backend:  admin-web/api/customer/home.php
+               returns { user, upcoming_booking }  (earliest non-cancelled /
+               non-completed booking for today or tomorrow).
+   - Flutter:  lib/features/home/
+                 models/home_models.dart
+                 data/home_repository.dart (with homeProvider autoDispose)
+                 tabs/home_tab.dart  (loading skeleton / error / empty / real
+                                       booking card + pull-to-refresh).
+   - NOTE: will be reshaped in Phase 5 to return a LIST of upcoming bookings.
+
+[PHASE 2 — PACKAGES (read-only) COMPLETE]
+- Backend:  admin-web/api/customer/packages/list.php
+            (GET, parses admin's `---FEATURES---` tagline/features server-side.)
+- Flutter:  lib/features/packages/
+              models/package.dart
+              data/packages_repository.dart (+ packagesProvider, packageByIdProvider)
+              screens/packages_screen.dart         (list + price/duration chips)
+              screens/package_details_screen.dart  (gradient header + features
+                                                    + sticky "Book this package" CTA)
+- Routes added: /packages, /packages/:id
+- Home "View Packages" tile now pushes /packages.
+
+[PHASE 3 — BOOKING HISTORY COMPLETE]
+- Backend:  admin-web/api/customer/bookings/list.php?scope=upcoming|past|all
+            GET, returns the user's bookings joined with slot/package/vehicle/
+            invoice.payment_status. Filter semantics:
+              upcoming = non-cancelled AND (slot_date > today OR
+                         (slot_date = today AND end_time > LOCALTIME))
+              past     = cancelled/completed OR slot already ended
+              all      = everything (desc by date)
+
+- Flutter:
+    lib/features/bookings/
+      models/booking.dart              (Booking + BookingScope + canCancel)
+      data/bookings_repository.dart    (+ bookingsProvider family + shared
+                                         cancelBooking() helper that
+                                         invalidates all 3 scopes)
+      widgets/bookings_history_view.dart
+                                        (filter chip row + list; reusable)
+      screens/history_screen.dart      (/history route wrapper)
+      screens/booking_details_screen.dart
+                                        (full details + conditional
+                                         "Cancel booking" CTA)
+
+- The Home bottom-nav "History" tab now renders the real list.
+- Routes added: /history, /bookings/:id (accepts a Booking via `extra`
+  for instant render; falls back to fetching the `all` scope).
+- Home "Booking History" tile now pushes /history.
+- Cancel flow: confirmation dialog -> POST bookings/cancel.php ->
+  invalidates homeProvider + all bookingsProvider scopes -> snackbar ->
+  pop. Button only renders when booking.canCancel (future-day AND not
+  cancelled/completed); server-side cancel.php still has the final say.
+
+[PHASE 4 — BOOK SLOT COMPLETE]
+- Backend:
+    admin-web/api/customer/slots/list.php?date=YYYY-MM-DD
+        GET, today-or-tomorrow only. Returns slots with
+        {start_time, end_time, max_capacity, booked_count, available,
+         is_full, is_expired} plus {user_bookings_this_day, daily_cap=2}.
+    admin-web/api/customer/bookings/create.php
+        POST {slot_id, package_id, vehicle_id}. ATOMIC:
+          BEGIN
+          SELECT slot FOR UPDATE
+          verify: slot exists, date is today/tomorrow, not already-past
+                  (same-day: end_time > LOCALTIME), live_booked < max_capacity,
+                  user's non-cancelled bookings for that date < 2,
+                  vehicle belongs to user, package exists.
+          INSERT booking (status='pending', final_price = package.base_price)
+          UPDATE service_slots SET booked_count = booked_count + 1
+                 WHERE id=:s AND booked_count < max_capacity
+          COMMIT
+        The DB check constraint (booked_count <= max_capacity) is the last
+        safety net.
+    admin-web/api/customer/bookings/cancel.php
+        POST {id}. ATOMIC: SELECT FOR UPDATE, require slot_date > today
+        (same-day cannot be cancelled), UPDATE status='cancelled',
+        UPDATE service_slots.booked_count = GREATEST(booked_count - 1, 0).
+
+- Flutter:
+    lib/features/booking/
+      models/slot.dart                     (Slot, SlotsDay, CreatedBooking)
+      data/booking_repository.dart         (+ slotsForDateProvider family)
+      screens/book_slot_screen.dart        (4 steps, custom stepper header)
+        Step 1 Date    - Today / Tomorrow card picker
+        Step 2 Slot    - list of available slots with capacity badges
+                         ("N left", "Full", "Ended"); daily-cap reached
+                         state shows "Daily limit reached"
+        Step 3 Vehicle - picks from vehiclesProvider; CTA to /vehicles/new
+                         if none
+        Step 4 Review  - summary card + "same-day no-cancel" notice,
+                         "Confirm booking" primary button
+      On success: invalidates homeProvider + slotsForDateProvider, shows
+      a "Booking confirmed" bottom sheet, then go('/home').
+
+- Routes added: /book  (reads ?packageId=<uuid> query param; bounces to
+  /packages if empty).
+- Package details CTA now pushes '/book?packageId=${pkg.id}'.
+- Home's "Book Slot" tile now pushes '/packages' (user picks package first).
+
+- Business rules live on server (client just reflects them):
+    * Only today/tomorrow are bookable.
+    * Same-day slots whose end_time has passed are non-selectable.
+    * Max 2 non-cancelled bookings per user per calendar date.
+    * Same-day bookings cannot be cancelled; tomorrow bookings can be
+      cancelled any time before the slot starts (cancel endpoint already
+      enforces; UI for cancel will land in Phase 3 / Phase 5 next-day rows).
+
+[PHASE 5 — HOME REWORK COMPLETE]
+- Backend:  admin-web/api/customer/home.php
+    Response shape changed from single `upcoming_booking` to a list:
+      {
+        user: { ... },
+        upcoming_bookings: [ { id, slot_date, start_time, end_time,
+                               booking_status, payment_status, final_price,
+                               package: {id, name},
+                               vehicle: {id, plate_number, make, model,
+                                         color, make_model} }, ... ],
+        upcoming_booking:  <first item>   // kept for backward-compat
+      }
+    Query pulls today + tomorrow, non-cancelled/non-completed, skipping
+    same-day slots whose end_time already passed. Ordered asc by date+time,
+    LIMIT 10.
+
+- Flutter:
+    lib/features/home/models/home_models.dart
+        HomeData.upcomingBookings: List<UpcomingBooking>
+        UpcomingBooking adds: startAt, endAt, isCancellable (= slot_date in
+        the future per local clock).
+    lib/features/home/tabs/home_tab.dart
+        Reworked into a ListView of _UpcomingBookingCard items.
+        Each card shows:
+          - Package name + friendly date (Today/Tomorrow/Weekday)
+          - A live _ProgressPill driven by DateTime.now() and refreshed
+            every 30s by a per-card Timer. States:
+              Starts in Xh Ym / Starting soon / In progress /
+              Wrapping up   / Ended
+          - Rows: Slot Timing, Booking Status badge, Payment status,
+            Vehicle, Total
+          - Inline "Cancel booking" (outlined, danger) visible only when
+            booking.isCancellable (future-day rows). Confirmation dialog ->
+            cancelBooking() helper (now also invalidates homeProvider).
+        Tapping a card pushes /bookings/:id.
+        Empty state renders a single "No upcoming bookings" card.
+    lib/features/bookings/data/bookings_repository.dart
+        cancelBooking() now invalidates homeProvider too (in addition to
+        all three bookingsProvider scopes).
+
+c) Vehicles CRUD (Phase 1 COMPLETE)
+   - Uses existing public.vehicles table — NO migration needed.
+   - Backend:  admin-web/api/customer/vehicles/{list,create,update,delete}.php
+               + shared _form.php helper.
+               Validates plate / make / category / color, enforces GLOBAL plate
+               uniqueness, blocks delete if an active booking references the vehicle.
+   - Flutter:  lib/features/vehicles/
+                 models/vehicle.dart
+                 data/vehicles_repository.dart (+ vehiclesProvider)
+                 screens/vehicles_screen.dart    (list + FAB + popup menu)
+                 screens/vehicle_form_screen.dart (add/edit; short fields only:
+                   Registration No / Make / Category dropdown / Color.
+                   Categories: Car, Bike, Van, SUV, Bus, Truck, Other.)
+   - Routes added in app_router.dart:
+               /vehicles, /vehicles/new, /vehicles/:id/edit
+   - Profile tab's "My vehicles" tile now opens the list.
+
+--------------------------------------------
+3. THE APPROVED 5-PHASE PLAN
+--------------------------------------------
+Plan file:
+  C:\Users\admin\.cursor\plans\customer_app_expansion_146169f4.plan.md
+
+Status:
+  [x] Phase 1 — Vehicles CRUD
+  [x] Phase 2 — Packages (read-only)
+  [x] Phase 3 — Booking History
+  [x] Phase 4 — Book Slot
+  [x] Phase 5 — Home rework
+
+All phases of the approved plan are complete. Any further work is scoped
+as NEW follow-ups (see section 9).
+
+[ADMIN/CUSTOMER SYNC PASS — COMPLETE]
+Scope: merge the mobile customer app into the admin console so everything
+customers do is visible + manageable by admins, with anti-abuse built in.
+
+DB CHANGE REQUIRED (not yet run):
+  File: DB/migration_add_user_lockout.sql
+  Purpose: adds public.users.disabled_until (timestamp NULL) + partial index.
+  Used by:
+    - public/api/auth flows (login.php, register.php, …) + bootstrap
+      (api_require_user) to treat disabled_until > NOW() as a 403 /
+      error_code='account_locked'.
+    - admin-web/api/customer/bookings/cancel.php to auto-lock a user for
+      24h after 3 cancellations in 1h.
+  Run on this machine once (psql):
+      psql -U postgres -d aqua_wash -f DB/migration_add_user_lockout.sql
+  Verify:
+      SELECT column_name FROM information_schema.columns
+        WHERE table_name='users' AND column_name='disabled_until';
+
+Backend changes (admin-web/api/):
+  - _bootstrap.php
+      * api_error($status, $msg, $fieldErrors=null, $errorCode=null, $extra=[])
+      * const USERS_ACTIVE_SQL -> "u.is_active IS NOT FALSE AND
+                                   (u.disabled_until IS NULL OR
+                                    u.disabled_until <= CURRENT_TIMESTAMP)"
+      * api_user_state($row) -> 'active'|'disabled'|'locked'
+      * api_current_user() no longer filters by is_active. It returns the
+        raw row (with is_active + disabled_until) and a derived 'state'.
+      * api_require_user() switches on that state:
+          active   -> returns the user row
+          disabled -> 403 + error_code='account_disabled'
+          locked   -> 403 + error_code='account_locked',
+                      extra.disabled_until = ISO8601 from DB.
+  - auth/login.php
+      * Removed the "is_active" filter from the SELECT so we can tell the
+        user WHY login failed. After password is accepted, api_user_state()
+        classifies the row; disabled/locked users get the same 403 + error_code
+        as above (no new token issued, DB transaction is rolled back).
+  - customer/bookings/cancel.php
+      * After the cancel update, counts cancellations for this user where
+        booking_status='cancelled' AND created_at >= NOW() - 1 hour.
+      * Threshold (hardcoded consts):
+          CANCEL_RATE_LIMIT=3, CANCEL_RATE_WINDOW='1 hour',
+          CANCEL_LOCKOUT='24 hours'.
+      * On trip:
+          UPDATE public.users SET disabled_until=NOW()+24h WHERE id=:u
+          UPDATE public.user_api_tokens SET revoked_at=NOW()
+              WHERE user_id=:u AND revoked_at IS NULL
+        i.e. live sessions are killed; the mobile Dio error interceptor
+        will sign the user out and show the "account locked" dialog on the
+        next request.
+      * Response now returns {ok:true, locked_out:bool}; clients already
+        ignore unknown fields.
+
+Admin UI (admin-web/php/):
+  - NEW  includes/users_repo.php
+        Customer-user CRUD helper:
+          users_list(?search, ?stateFilter)
+              Non-admin rows with aggregates:
+                bookings_count, active_bookings_count, vehicles_count,
+                state ('active'|'disabled'|'locked').
+              stateFilter in ('', 'active', 'disabled', 'locked').
+          users_get_by_id($id)
+          users_update_profile($id, $fullName, $email, $phone)
+              Server-side validation + unique-email check;
+              returns true on success or
+              ['field_name' => 'error msg', ...] on validation error.
+          users_set_active($id, bool $enable)
+              * Refuses admins (is_admin = TRUE).
+              * When enabling: also clears disabled_until.
+              * When disabling: also revokes all live user_api_tokens.
+          users_hard_delete($id)
+              * Refuses admins.
+              * Transaction:
+                  - collects slot IDs via bookings
+                  - DELETE loyalty_transactions / reward_redemptions /
+                           loyalty_wallets / invoices / bookings /
+                           booking_status_history / vehicles /
+                           password_reset_tokens / user_api_tokens /
+                           user_auth_accounts / users
+                  - UPDATE service_slots SET
+                        booked_count = GREATEST(booked_count - X, 0)
+                    for each affected slot (counter correction).
+              * Intended for wiping test users.
+  - NEW  php/users/index.php
+        Lists customer users. Filters: free-text (name/email/phone) +
+        state (All / Active / Disabled / Locked). Columns: Name/Email,
+        Phone, Bookings (active/total), Vehicles, Joined, Status badge,
+        Actions (Edit, Disable/Enable, Delete).
+        - Disable/Enable uses a JS confirm; posts via a hidden form.
+        - Delete is disabled inline when active_bookings_count > 0 and
+          opens a typed-confirmation modal ("type 'delete' to confirm")
+          that posts hard_delete.
+  - NEW  php/users/edit.php
+        Edit-profile form (full_name / email / phone) w/ CSRF + server
+        validation; read-only User ID field.
+  - NEW  php/assets/users_module.css
+        Scoped styles (.users-page) matching the slots module look.
+  - includes/admin_layout.php
+        "Users" nav link now points at php/users/index.php (previously
+        href="#").
+
+Admin UI — Slot templates (admin-web/php/):
+  - includes/slots_repo.php
+      * slots_upsert_weekend_defaults($st,$en,$cap)
+          Mirrors slots_upsert_weekday_defaults() for dow 0 + 6.
+      * slots_list_templates_grouped()
+          Returns {weekday:[...], weekend:[...], other:[...]}. Weekday/
+          weekend rows collapse identical (start,end) rows into a single
+          summary with days_count/days_expected/inconsistent so the UI can
+          say "4/5 days" or "mixed capacity".
+      * slots_delete_template_group('weekday'|'weekend', $st, $en)
+          Deletes all matching rows in the group (1..5 or 0+6 only).
+          Never touches the 'other' bucket.
+  - php/slots/index.php
+      * Removed the inline "Save this timing as weekday default" checkbox
+        from the single-slot modal. (The modal body now links to the new
+        Templates section.)
+      * New Templates section (id="templates") under the per-date table,
+        rendered as two cards (Weekday Mon-Fri / Weekend Sat+Sun) listing
+        each time range with its capacity, coverage, and actions:
+          - "+ Add weekday slot" / "+ Add weekend slot" open the new
+            template modal (#tplModalOverlay).
+          - "Edit" on a row pre-fills the modal.
+          - "Delete" posts template_delete + JS confirm.
+        New POST actions on this page:
+          _action=template_upsert  (group, start_time, end_time,
+                                    max_capacity, orig_start, orig_end)
+          _action=template_delete  (group, start_time, end_time)
+        Both redirect back to ?date=...#templates.
+
+Flutter (customer-app/lib):
+  - core/api/api_exception.dart
+      ApiException now carries errorCode + disabledUntil, plus
+      convenience getters isAccountDisabled / isAccountLocked /
+      isAccountBlocked.
+  - core/api/api_client.dart
+      * mapDioError parses error_code + disabled_until from the body.
+      * The Dio error interceptor watches for 403 with
+        error_code in {account_disabled, account_locked}. On a hit it
+        clears the stored token and pushes the server's message onto
+        accountBlockNoticeProvider. Every other error is untouched.
+  - NEW  core/api/account_block_notice.dart
+      Notifier<String?> provider used as a one-shot channel between the
+      api client (producer) and the UI (consumer).
+  - features/auth/providers/auth_controller.dart
+      build() now `ref.listen`s accountBlockNoticeProvider; when a new
+      message arrives it transitions AuthState -> signedOut so the
+      router pushes the login screen. No direct import cycle with Dio.
+  - features/auth/screens/login_screen.dart
+      * Login POST errors with isAccountBlocked open an AlertDialog
+        ("Account temporarily locked" / "Account disabled") with a
+        friendly countdown ("Try again after 23h 45m") derived from
+        disabledUntil. Everything else still falls through to a
+        SnackBar.
+      * On mount the screen also listens to accountBlockNoticeProvider
+        and shows the message as a SnackBar once (then consumes it), so
+        the force-sign-out path surfaces a readable explanation.
+      * Google sign-in errors use the same branching.
+
+flutter analyze: clean (customer-app/ -> "No issues found!").
+
+--------------------------------------------
+4. OPEN DECISIONS (defaults stand unless you change them)
+--------------------------------------------
+- Booking cancellation window: anytime before the slot's start time on a
+  FUTURE date (next-day rows show Cancel; same-day rows don't).
+- Per-user daily booking cap: 2 per calendar date, enforced server-side in
+  bookings/create.php.
+- Progress label is CLIENT-SIDE derived from slot.start_time + current time
+  ("Starts in 2h 15m" / "In progress" / "Wrapping up"). Admin app still owns
+  real bookings.status transitions.
+
+--------------------------------------------
+5. DATABASE — WHAT IS IN PLACE
+--------------------------------------------
+Already applied on this machine:
+- Base schema:                      DB/working schema db.txt
+- DB/migration_add_is_admin.sql
+- DB/migration_add_user_api_tokens.sql     (required for mobile auth)
+
+PENDING on this machine (run manually once):
+- DB/migration_add_user_lockout.sql        (adds users.disabled_until +
+                                            partial index; required for
+                                            the 24h auto-lockout flow
+                                            shipped in the admin/customer
+                                            sync pass above).
+- password_reset_tokens table (created manually; no migration file yet).
+  SQL used:
+    CREATE TABLE public.password_reset_tokens (
+        id          uuid        DEFAULT gen_random_uuid() NOT NULL,
+        user_id     uuid                                  NOT NULL,
+        code_hash   varchar(128)                          NOT NULL,
+        expires_at  timestamp                             NOT NULL,
+        used_at     timestamp                             NULL,
+        created_at  timestamp   DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        CONSTRAINT password_reset_tokens_pkey PRIMARY KEY (id),
+        CONSTRAINT password_reset_tokens_user_fkey FOREIGN KEY (user_id)
+            REFERENCES public.users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX password_reset_tokens_user_idx
+        ON public.password_reset_tokens(user_id);
+  (If a fresh machine needs it, write DB/migration_add_password_reset_tokens.sql
+   from the snippet above.)
+
+>>> RULE FOR NEXT AGENT: any DB-impacting change must be called out as a
+    separate "DB CHANGE REQUIRED" section with the SQL, the run command, and
+    a verify query. Do NOT bury DB changes inside other instructions.
+
+--------------------------------------------
+6. STICKY PREFERENCES (how the user wants to work)
+--------------------------------------------
+- Be specific. Do ONLY what is asked. No extra files, no extra commentary.
+- Onboarding shows on EVERY app run (not first-launch only).
+- Phone field is SINGLE (no dial-code dropdown, all users local).
+- NO Apple sign-in option anywhere.
+- XAMPP Apache is on port 8080.
+- Email is faked in dev (link returned + logged). Do NOT invent an SMTP
+  integration without confirming first.
+
+--------------------------------------------
+7. QUICK SMOKE TEST (5 min)
+--------------------------------------------
+1) Start XAMPP Apache. Confirm
+   http://localhost:8080/final/admin-web/api/auth/register.php
+   returns JSON {"message":"Method not allowed."} (Apache + bootstrap OK).
+2) cd customer-app && flutter run   (Android emulator).
+3) Splash -> Onboarding -> Register -> lands on Home. Verify:
+      SELECT id, email, full_name, phone, created_at
+      FROM public.users ORDER BY created_at DESC LIMIT 1;
+4) Logout -> Login -> Home.
+5) Forgot Password -> enter email -> copy dev link -> open in host browser
+   (replace 10.0.2.2 with localhost) -> set new password -> log back in.
+6) Profile tab -> My vehicles -> add a vehicle -> edit -> delete.
+
+7) Admin/customer sync pass (do once after running
+   DB/migration_add_user_lockout.sql):
+   - In the admin console, hit the "Users" nav item. You should see the
+     mobile account(s) you registered earlier with columns for bookings /
+     vehicles / status.
+   - Click Disable on a row -> open the mobile app -> any request (e.g.
+     reopen the app) should bounce you to Login with a SnackBar reading
+     "Your account has been disabled." Re-enable -> sign in works again.
+   - Admin -> Slots -> scroll to the new "Slot templates" card. Add a
+     weekday template (e.g. 10:00-11:00 capacity 4) and a weekend
+     template (e.g. 11:00-12:00 capacity 2). Pick a date NOT yet seeded
+     in service_slots; visit the matching day filter -> the rows should
+     appear auto-materialised.
+   - Mobile: book + cancel 3 times quickly on tomorrow's slot. The third
+     cancel should lock you out for 24h; the AlertDialog on the next
+     sign-in attempt shows a "Try again after 23h 59m" countdown.
+
+--------------------------------------------
+8. KNOWN CAVEATS
+--------------------------------------------
+- _debug_link on forgot_password.php and the yellow dev-link box in
+  forgot_password_screen.dart are intentionally left for local testing.
+  Strip both before shipping.
+- OnboardingStorage.markSeen() writes SharedPreferences but _load() returns
+  false on every launch by design. To switch to first-run-only, read
+  storage.seen in core/storage/onboarding_storage.dart.
+- Phone numbers are stored as raw digits typed by user (no +country prefix).
+  Login by phone must match exactly what was stored.
+- Apache Server header exposes versions; fine for dev, harden for prod.
+
+--------------------------------------------
+9. PICK UP HERE
+--------------------------------------------
+The approved 5-phase plan is done. Natural follow-ups (NOT in the plan,
+confirm with the user before starting any):
+  - Push notifications for booking status changes.
+  - Invoice / receipt view from booking details.
+  - Profile edit (name/phone) + change password.
+  - Loyalty wallet screen + redemption flow.
+  - i18n / dark-mode polish pass.
+
+Plan file:
+ C:\Users\admin\.cursor\plans\customer_app_expansion_146169f4.plan.md
+
+End of handoff.

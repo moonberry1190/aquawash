@@ -1,0 +1,348 @@
+/* Slots admin — scoped under .slots-page (matches aqua_admin_slots_page) */
+
+.slots-page {
+  --sm-muted: #64748b;
+  --sm-border: #e5e7eb;
+  --sm-green: #16a34a;
+  --sm-green-2: #0f7a34;
+}
+
+.slots-page .btn {
+  border: none;
+  background: var(--sm-green);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  font-size: 13px;
+  box-shadow: 0 10px 18px rgba(22, 163, 74, 0.18);
+}
+.slots-page .btn:hover {
+  background: var(--sm-green-2);
+}
+.slots-page .btn.secondary {
+  background: rgba(22, 163, 74, 0.1);
+  color: var(--sm-green-2);
+  box-shadow: none;
+  border: 1px solid rgba(22, 163, 74, 0.22);
+}
+.slots-page .btn.danger {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  box-shadow: none;
+}
+.slots-page .card {
+  background: #fff;
+  border: 1px solid var(--sm-border);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+.slots-page .header-card {
+  padding: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.slots-page .header-card .title .h {
+  font-weight: 900;
+  font-size: 16px;
+}
+.slots-page .header-card .title .p {
+  color: var(--sm-muted);
+  font-size: 12px;
+}
+.slots-page .filters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.slots-page .pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--sm-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sm-muted);
+  font-size: 13px;
+}
+.slots-page .slots-layout {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 14px;
+  align-items: start;
+}
+.slots-page .summary-card {
+  padding: 14px;
+}
+.slots-page .table-wrap.full-width {
+  width: 100%;
+}
+.slots-page .table-wrap {
+  padding: 14px;
+}
+.slots-page .table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 10px;
+}
+.slots-page .table th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--sm-muted);
+  font-weight: 900;
+  padding: 0 10px;
+}
+.slots-page .table td {
+  background: #fff;
+  border: 1px solid var(--sm-border);
+  padding: 12px 10px;
+  font-size: 13px;
+  vertical-align: middle;
+}
+.slots-page .table tr td:first-child {
+  border-radius: 12px 0 0 12px;
+}
+.slots-page .table tr td:last-child {
+  border-radius: 0 12px 12px 0;
+}
+.slots-page .slotname {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.slots-page .slotname img {
+  width: 34px;
+  height: 34px;
+}
+.slots-page .slotname .t {
+  font-weight: 900;
+}
+.slots-page .slotname .s {
+  color: var(--sm-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.slots-page .progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slots-page .progress .bar {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.15);
+  overflow: hidden;
+  min-width: 80px;
+}
+.slots-page .progress .bar > span {
+  display: block;
+  height: 100%;
+  background: rgba(22, 163, 74, 0.65);
+}
+.slots-page .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 12px;
+  border: 1px solid rgba(22, 163, 74, 0.18);
+  background: rgba(22, 163, 74, 0.1);
+  color: var(--sm-green-2);
+}
+.slots-page .badge.gray {
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  background: rgba(100, 116, 139, 0.1);
+  color: var(--sm-muted);
+}
+.slots-page .action {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.slots-page .sidecard {
+  padding: 14px;
+}
+.slots-page .sidecard h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 900;
+}
+.slots-page .sidecard p {
+  margin: 8px 0 0;
+  color: var(--sm-muted);
+  font-size: 12px;
+}
+.slots-page .kpi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.slots-page .kpi .box {
+  border: 1px solid var(--sm-border);
+  border-radius: 14px;
+  padding: 12px;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.06), #fff);
+}
+.slots-page .kpi .box .l {
+  color: var(--sm-muted);
+  font-size: 12px;
+}
+.slots-page .kpi .box .v {
+  font-weight: 900;
+  font-size: 20px;
+  margin-top: 6px;
+}
+.slots-page .flash {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.slots-page .flash.ok {
+  background: rgba(22, 163, 74, 0.1);
+  border: 1px solid rgba(22, 163, 74, 0.22);
+  color: var(--sm-green-2);
+}
+.slots-page .flash.error {
+  background: rgba(254, 226, 226, 0.9);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #b91c1c;
+}
+.slots-page .slots-footer {
+  margin-top: 16px;
+  color: var(--sm-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.modal-overlay.slots-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 50;
+}
+.modal-overlay.slots-modal.show {
+  display: flex;
+}
+.modal-overlay.slots-modal .modal {
+  width: min(920px, 96vw);
+  background: #fff;
+  border: 1px solid var(--sm-border);
+  border-radius: 20px;
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.1);
+  overflow: hidden;
+}
+.modal-overlay.slots-modal .modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.18);
+}
+.modal-overlay.slots-modal .modal-head .h {
+  font-weight: 900;
+  font-size: 16px;
+}
+.modal-overlay.slots-modal .iconbtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--sm-border);
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.modal-overlay.slots-modal .modal-body {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+}
+.modal-overlay.slots-modal .modal-illu {
+  padding: 18px;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.08), rgba(22, 163, 74, 0));
+  border-right: 1px solid rgba(100, 116, 139, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.slots-modal .modal-illu img {
+  width: 220px;
+  height: auto;
+}
+.modal-overlay.slots-modal .modal-illu .tip {
+  text-align: center;
+  color: var(--sm-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 240px;
+}
+.modal-overlay.slots-modal .form {
+  padding: 18px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.modal-overlay.slots-modal .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-column: span 1;
+}
+.modal-overlay.slots-modal .field.full {
+  grid-column: span 2;
+}
+.modal-overlay.slots-modal label {
+  font-size: 12px;
+  color: var(--sm-muted);
+  font-weight: 900;
+}
+.modal-overlay.slots-modal input,
+.modal-overlay.slots-modal select {
+  border: 1px solid var(--sm-border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 13px;
+  background: #fff;
+}
+.modal-overlay.slots-modal .modal-foot {
+  padding: 14px 18px;
+  border-top: 1px solid rgba(100, 116, 139, 0.18);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 920px) {
+  .modal-overlay.slots-modal .modal-body {
+    grid-template-columns: 1fr;
+  }
+  .modal-overlay.slots-modal .modal-illu {
+    border-right: none;
+    border-bottom: 1px solid rgba(100, 116, 139, 0.18);
+  }
+  .modal-overlay.slots-modal .form {
+    grid-template-columns: 1fr;
+  }
+  .modal-overlay.slots-modal .field,
+  .modal-overlay.slots-modal .field.full {
+    grid-column: span 1;
+  }
+}

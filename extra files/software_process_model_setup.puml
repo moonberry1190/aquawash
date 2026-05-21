@@ -1,0 +1,37 @@
+@startuml AquaWash_Agile_SprintZero
+title Aqua Wash — Sprint 0: environment & platform (from PROJECT_WORKING_STEPS.txt)
+
+start
+
+note right
+  **Sprint 0** = one-time setup so the team\ncan run **Agile sprints** on a real stack.
+end note
+
+:Install toolchain\n(XAMPP, PostgreSQL, Composer, Flutter);
+
+:Deploy repo under web root;
+
+:Enable **pdo_pgsql** in php.ini;
+
+:Provision DB + base schema +\nmigrations;
+
+:**config.local.php** (credentials);
+
+:**composer install** (admin-web);
+
+:Validate **API** + optional Stripe config;
+
+:Admin web smoke login;
+
+:Flutter **pub get** + API base URL +\nfirst `flutter run`;
+
+if (Optional ML?) then (yes)
+  :loyalty_ml pipeline;
+else (no)
+endif
+
+:Platform **Definition of Done**\n(smoke tests Phase 11);
+
+stop
+
+@enduml

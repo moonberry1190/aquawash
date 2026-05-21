@@ -1,0 +1,34 @@
+PlantUML "Request header is too large" (HTTP 400, Tomcat)
+============================================================
+
+Why it happens
+---------------
+The public PlantUML server often sends your whole diagram inside the URL (GET).
+Tomcat limits total request header size (often 8 KB). Long .puml files exceed
+that limit, so you see java.lang.IllegalArgumentException: Request header is too large.
+
+What to do (pick one)
+---------------------
+1) LOCAL (recommended)
+   - VS Code / Cursor: install "PlantUML" extension, install Java + plantuml.jar
+     (or Graphviz where needed), open the .puml file and use Preview.
+   - Or run: java -jar plantuml.jar yourfile.puml
+
+2) SMALLER SOURCE
+   - Use the split files in this repo instead of one huge file:
+     software_process_model.puml (incremental only)
+     software_process_model_workflow.puml
+     software_process_model_setup.puml
+     use_case_diagram.puml
+
+3) ONLINE WITHOUT LONG URL
+   - Use https://www.plantuml.com/plantuml/uml/ — paste source into the editor
+     and use actions that POST the body (not "link" generators that only use GET).
+
+4) YOUR OWN TOMCAT (if you host PlantUML)
+   - In server.xml on the HTTP Connector add e.g.:
+     maxHttpHeaderSize="65536"
+   - Restart Tomcat.
+
+Cookies: rare, but huge Cookie headers can cause the same error on any site;
+try incognito if you suspect that.

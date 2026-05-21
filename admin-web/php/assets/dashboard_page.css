@@ -1,0 +1,66 @@
+/* Dashboard — extends .bookings-page (bookings_module.css) */
+
+.dashboard-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+@media (max-width: 1000px) {
+  .dashboard-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard-page .chart-card {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-page .chart-card .bd {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 260px;
+}
+.dashboard-page .chart-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  width: 100%;
+}
+
+.dashboard-page .dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dashboard-page .split-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .dashboard-page .split-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard-page .donut-wrap {
+  max-width: 220px;
+  margin: 0 auto;
+  min-height: 200px;
+}
+
+.dashboard-page .pkg-bar-wrap {
+  min-height: 220px;
+}
+
+.dashboard-page .table.compact td,
+.dashboard-page .table.compact th {
+  padding: 10px 12px;
+  font-size: 13px;
+}

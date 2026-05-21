@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Copy to config.local.php and set real values (do not commit config.local.php).
+ */
+return [
+    'db' => [
+        'host' => 'localhost',
+        'port' => 5432,
+        'name' => 'your_database_name',
+        'user' => 'postgres',
+        'password' => 'your_password',
+    ],
+    'session_cookie_secure' => true,
+];

@@ -1,0 +1,64 @@
+@startuml AquaWash_Architecture
+title Aqua Car Wash — system architecture (logical / deployment view)
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #333333
+
+legend top left
+  **Single product**, one **PostgreSQL** database shared by
+  admin UI, mobile API, and optional ML scoring.
+  **Dev:** XAMPP/WAMP Apache (e.g. port 8080); Flutter uses localhost or 10.0.2.2.
+end legend
+
+node "Client devices" #E8F4FC {
+  artifact "**Flutter customer app**\n`customer-app/`" as FL {
+    note bottom
+      Riverpod, go_router, Dio
+      Bearer: Authorization header
+    end note
+  }
+  artifact "**Web browser**\n(staff)" as BR {
+    note bottom
+      Session cookie (admin)
+    end note
+  }
+}
+
+node "Application server\n**Apache + PHP**" #FFF8E8 {
+  together {
+    folder "**admin-web**" as AW {
+      [Admin console\n**php/**\nPDO sessions] as ADM
+      [Mobile / public API\n**api/**\nJSON + bearer auth] as API
+    }
+  }
+  note bottom of AW
+    Shared **Composer** deps (Stripe SDK, Dompdf, …)
+    `admin-web/php/includes/config.local.php`
+  end note
+}
+
+database "**PostgreSQL**" #E8F8E8 {
+  artifact "Single schema: users, vehicles,\nbookings, slots, packages,\ninvoices, user_api_tokens, …" as DB
+}
+
+cloud "**Stripe**" #F0F0F0 as STRIPE {
+}
+
+node "**Optional**\nML / batch (Python)" #F5F0FF as ML {
+  artifact "`ml/loyalty_ml/`\npipeline → **ai_recommendations**" as PY
+}
+
+' --- Communication paths ---
+FL -down-> API : **REST** HTTP(S)\n`/admin-web/api/...`
+BR -down-> ADM : **HTTPS** (prod)\nor HTTP (local)
+
+ADM -down-> DB : **PDO**
+API -down-> DB : **PDO**
+
+API -right-> STRIPE : **HTTPS**\nPaymentIntent, confirm
+
+PY -down-> DB : read slots /\nwrite **ai_recommendations**
+ADM ..> DB : Admin **Slot demand / loyalty_ml**\nreads AI output
+
+@enduml

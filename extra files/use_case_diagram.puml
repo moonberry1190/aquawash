@@ -1,0 +1,89 @@
+@startuml AquaWash_UseCaseDiagram
+title Aqua Car Wash / Aqua Wash — Use Case Diagram\n(Customer app + Admin web + Mobile API + PostgreSQL)
+
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+left to right direction
+
+actor "Customer\n(Flutter app)" as CUST
+actor "Admin\n(PHP console)" as ADM
+actor "Stripe\n(payments)" as STRIPE <<External>>
+actor "PostgreSQL" as PG <<Database>>
+
+rectangle "Aqua Wash System" {
+
+  package "Customer mobile API\n(admin-web/api)" as API #LightYellow {
+    usecase "Register (local)" as UC_REG
+    usecase "Sign in (email/phone)" as UC_LOGIN
+    usecase "Sign out / revoke token" as UC_LOGOUT
+    usecase "View session (me)" as UC_ME
+    usecase "Forgot password" as UC_FORGOT
+    usecase "View home & wash progress" as UC_HOME
+    usecase "Manage vehicles\n(CRUD)" as UC_VEH
+    usecase "Browse packages" as UC_PKG
+    usecase "List / filter bookings" as UC_BKL
+    usecase "View booking details" as UC_BKD
+    usecase "Create booking\n(slot + caps)" as UC_BKC
+    usecase "Cancel booking" as UC_BKCAN
+    usecase "Create payment intent" as UC_PAYI
+    usecase "Confirm payment" as UC_PAYC
+    usecase "Invoice download / URL" as UC_INV
+    usecase "Refunds (list / request)" as UC_REF
+    usecase "List available slots" as UC_SLOT
+  }
+
+  package "Admin web UI\n(admin-web/php)" as PHP #LightBlue {
+    usecase "Admin sign-in\n(session)" as UC_ALOGIN
+    usecase "Admin sign-out" as UC_ALOGOUT
+    usecase "View dashboard" as UC_DASH
+    usecase "Manage service packages\n(CRUD)" as UC_ADPKG
+    usecase "Manage bookings\n(view / edit / delete)" as UC_ADBK
+    usecase "Manage service slots\n(CRUD + filter)" as UC_ADSLT
+  }
+}
+
+' Customer → API
+CUST --> UC_REG
+CUST --> UC_LOGIN
+CUST --> UC_LOGOUT
+CUST --> UC_ME
+CUST --> UC_FORGOT
+CUST --> UC_HOME
+CUST --> UC_VEH
+CUST --> UC_PKG
+CUST --> UC_BKL
+CUST --> UC_BKD
+CUST --> UC_BKC
+CUST --> UC_BKCAN
+CUST --> UC_PAYI
+CUST --> UC_PAYC
+CUST --> UC_INV
+CUST --> UC_REF
+CUST --> UC_SLOT
+
+' Admin → PHP
+ADM --> UC_ALOGIN
+ADM --> UC_ALOGOUT
+ADM --> UC_DASH
+ADM --> UC_ADPKG
+ADM --> UC_ADBK
+ADM --> UC_ADSLT
+
+' External systems
+UC_PAYI ..> STRIPE
+UC_PAYC ..> STRIPE
+
+' Persistence (shared schema)
+API --> PG
+PHP --> PG
+
+note bottom of PG
+  Schema: DB/working schema db.txt + DB/migration_*.sql
+end note
+
+note right of UC_BKCAN
+  Cancel abuse may set users.disabled_until.
+end note
+
+@enduml

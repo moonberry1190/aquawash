@@ -1,0 +1,87 @@
+@startuml AquaWash_DFD
+title Aqua Car Wash — Data Flow Diagram **Level 0** (context)
+
+skinparam handwritten false
+skinparam shadowing false
+skinparam ArrowThickness 2
+
+legend top left
+  **DFD:** **E** = external entity · **0** = whole system process ·
+  **D1** appears on Level 1 (PostgreSQL).
+end legend
+
+together {
+  actor "E1 — **Customer**\n(Flutter app)" as E1 #E8F4FC
+  actor "E2 — **Staff / Admin**\n(web browser)" as E2 #E8F4FC
+  cloud "E3 — **Stripe**" as E3 #EEEEEE
+}
+
+rectangle "**0**\n**Aqua Wash**\n**System**" as P0 #FFF8E8
+
+E1 -down-> P0 : **Auth + business**\nHTTP JSON to **api/**
+P0 -up-> E1 : **Responses**\ntokens, data, payment params
+
+E2 -down-> P0 : **Admin actions**\nHTTP to **php/**
+P0 -up-> E2 : **Pages + data**\nHTML / JS lists
+
+P0 -right-> E3 : **Server-side**\nPaymentIntent, confirm, refunds
+E3 -left-> P0 : **Stripe**\nAPI results
+
+note bottom of P0
+  Inside **0**: **admin-web/api** (REST), **admin-web/php** (sessions),
+  **PostgreSQL**, optional **ml/loyalty_ml**.
+end note
+
+newpage
+title Aqua Car Wash — Data Flow Diagram **Level 1**\n(processes **1.x** · data store **D1**)
+
+skinparam linetype ortho
+skinparam ArrowThickness 1.5
+
+actor "E1\nCustomer" as E1
+actor "E2\nAdmin" as E2
+cloud "E3\nStripe" as E3
+
+database "**D1**\n**PostgreSQL**" as D1 #E8F8E8
+
+rectangle "**1.0**\nAuth & tokens" as P10 #FFF8E8
+rectangle "**1.1**\nVehicles &\nprofile reads" as P11 #FFF8E8
+rectangle "**1.2**\nPackages &\nslots" as P12 #FFF8E8
+rectangle "**1.3**\nBookings" as P13 #FFF8E8
+rectangle "**1.4**\nPayments &\ninvoices" as P14 #FFF8E8
+rectangle "**1.5**\nAdmin CRUD" as P15 #FFF8E8
+rectangle "**1.6**\nML scoring\n(optional)" as P16 #F5F0FF
+
+E1 -down-> P10 : login / register /\nlogout / forgot
+P10 -up-> E1 : bearer, me,\nerrors
+
+E1 -down-> P11 : vehicle CRUD
+P11 -up-> E1 : lists / validation
+
+E1 -down-> P12 : list packages,\nslots by date
+P12 -up-> E1 : catalog JSON
+
+E1 -down-> P13 : create / cancel /\nlist bookings
+P13 -up-> E1 : booking + slot state
+
+E1 -down-> P14 : pay, invoice,\nrefund
+P14 -up-> E1 : intent, URLs,\nstatus
+
+E2 -down-> P15 : manage packages,\nslots, bookings
+P15 -up-> E2 : admin records
+
+E3 <--> P14 : payment API
+
+P10 <--> D1 : users, auth,\ntokens, resets
+P11 <--> D1 : vehicles
+P12 <--> D1 : packages, slots,\ntemplates, discounts,\nAI (read)
+P13 <--> D1 : bookings,\nhistory, slots
+P14 <--> D1 : bookings,\ninvoices
+P15 <--> D1 : same tables\n(admin paths)
+P16 <--> D1 : slots,\n**ai_recommendations**
+
+note bottom of D1
+  **D1** = one logical data store (all **public** tables\nused by API + admin + optional ML).
+end note
+
+@enduml

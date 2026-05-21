@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1450" viewBox="0 0 1000 1450">
+  <defs>
+    <style>
+      .label { font-family: Arial, Helvetica, sans-serif; font-size: 28px; fill: #222; font-weight: 600; }
+      .small { font-family: Arial, Helvetica, sans-serif; font-size: 24px; fill: #333; font-weight: 600; }
+      .nodeText { font-family: Arial, Helvetica, sans-serif; font-size: 30px; fill: #1f1f1f; font-weight: 700; }
+      .bg { fill: #f2f2f2; }
+      .startEnd { fill: #45b649; stroke: #2f8d35; stroke-width: 3; }
+      .openApp { fill: #f4d7d7; stroke: #d9a3a3; stroke-width: 3; }
+      .decision { fill: #fff3b0; stroke: #d4c467; stroke-width: 3; }
+      .customerBox { fill: #87d5f7; stroke: #4ea9cd; stroke-width: 3; }
+      .adminBox { fill: #f5c982; stroke: #d8a85d; stroke-width: 3; }
+      .arrow { stroke: #111; stroke-width: 3.2; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#111" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1000" height="1450" />
+
+  <!-- Top flow -->
+  <ellipse class="startEnd" cx="500" cy="80" rx="120" ry="55" />
+  <text class="nodeText" x="500" y="92" text-anchor="middle">Start</text>
+
+  <rect class="openApp" x="360" y="180" width="280" height="90" />
+  <text class="nodeText" x="500" y="235" text-anchor="middle">User Opens App</text>
+
+  <polygon class="decision" points="500,315 620,410 500,505 380,410" />
+  <text class="small" x="500" y="403" text-anchor="middle">Choose User</text>
+  <text class="small" x="500" y="434" text-anchor="middle">type (Customer/Admin)</text>
+
+  <path class="arrow" d="M500 135 L500 180" />
+  <path class="arrow" d="M500 270 L500 315" />
+
+  <!-- Branch labels and split -->
+  <path class="arrow" d="M500 505 L320 560" />
+  <path class="arrow" d="M500 505 L680 560" />
+  <text class="label" x="345" y="545" transform="rotate(-36 345 545)">Customer</text>
+  <text class="label" x="650" y="545" transform="rotate(36 650 545)">Admin</text>
+
+  <!-- Customer lane -->
+  <rect class="customerBox" x="120" y="570" width="300" height="90" />
+  <text class="nodeText" x="270" y="625" text-anchor="middle">Register/Login</text>
+
+  <rect class="customerBox" x="120" y="700" width="300" height="90" />
+  <text class="nodeText" x="270" y="755" text-anchor="middle">View Time Slots</text>
+
+  <rect class="customerBox" x="90" y="830" width="360" height="110" />
+  <text class="small" x="270" y="885" text-anchor="middle">Select Package</text>
+  <text class="small" x="270" y="918" text-anchor="middle">(Basic, Deluxe, Premium)</text>
+
+  <rect class="customerBox" x="120" y="980" width="300" height="90" />
+  <text class="nodeText" x="270" y="1035" text-anchor="middle">Confirm Booking</text>
+
+  <rect class="customerBox" x="120" y="1110" width="300" height="90" />
+  <text class="small" x="270" y="1165" text-anchor="middle">Track Wash Progress</text>
+
+  <rect class="customerBox" x="120" y="1240" width="300" height="95" />
+  <text class="small" x="270" y="1290" text-anchor="middle">Payment &amp; Receipt</text>
+
+  <path class="arrow" d="M270 660 L270 700" />
+  <path class="arrow" d="M270 790 L270 830" />
+  <path class="arrow" d="M270 940 L270 980" />
+  <path class="arrow" d="M270 1070 L270 1110" />
+  <path class="arrow" d="M270 1200 L270 1240" />
+
+  <!-- Admin lane -->
+  <rect class="adminBox" x="580" y="570" width="300" height="90" />
+  <text class="nodeText" x="730" y="625" text-anchor="middle">Login</text>
+
+  <rect class="adminBox" x="580" y="700" width="300" height="90" />
+  <text class="nodeText" x="730" y="755" text-anchor="middle">View Dashboard</text>
+
+  <rect class="adminBox" x="580" y="830" width="300" height="90" />
+  <text class="nodeText" x="730" y="885" text-anchor="middle">Manage Bookings</text>
+
+  <rect class="adminBox" x="580" y="960" width="300" height="90" />
+  <text class="nodeText" x="730" y="1015" text-anchor="middle">Monitor Progress</text>
+
+  <rect class="adminBox" x="580" y="1090" width="300" height="90" />
+  <text class="nodeText" x="730" y="1145" text-anchor="middle">Manage Records</text>
+
+  <path class="arrow" d="M730 660 L730 700" />
+  <path class="arrow" d="M730 790 L730 830" />
+  <path class="arrow" d="M730 920 L730 960" />
+  <path class="arrow" d="M730 1050 L730 1090" />
+
+  <!-- End node -->
+  <ellipse class="startEnd" cx="650" cy="1365" rx="125" ry="55" />
+  <text class="nodeText" x="650" y="1378" text-anchor="middle">End</text>
+
+  <path class="arrow" d="M730 1180 L730 1310" />
+  <path class="arrow" d="M420 1288 L510 1288 L510 1365 L525 1365" />
+</svg>

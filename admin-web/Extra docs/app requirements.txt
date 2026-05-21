@@ -1,0 +1,189 @@
+Project Requirement Specification – Aqua Car Wash
+1. Product Scope & Screen List
+Screens will be shared module-wise
+Development will start with the User Module
+Initial User Flow
+Login
+Register
+Logout
+Home Screen
+Detailed screen list, mockups, and navigation flow will be added later step by step.
+2. Authentication
+Supported Authentication Methods
+Email + Password
+Not Required
+OTP authentication
+Phone-based login
+3. Backend / API
+Project Nature
+This is a Final Year Project
+Demo will run on localhost
+APIs should be built in a way that they work locally first and can be extended later if needed
+Current Environment
+Admin Panel: PHP
+Database: PostgreSQL
+Mobile App: Flutter
+Local Server: XAMPP
+Key Requirement
+A common PostgreSQL database will be shared between:
+Admin Website (PHP)
+Mobile App APIs
+API Direction
+Create REST APIs for the mobile app
+APIs should be compatible with localhost-based development
+4. Booking Business Rules
+Booking Limits
+A user can book maximum 2 appointments per day
+Booking is allowed only for:
+Same day
+Next day
+Booking for week-wise or month-wise dates is not allowed
+Pricing
+
+Final price may include:
+
+Package price
+Discounts
+Promotions
+Loyalty redemption
+Cancellation & Rescheduling
+Same-day booking → Not allowed
+Next-day booking → Allowed
+Refund Policy
+Same-day booking → No refund
+Next-day booking → Refund allowed if cancelled
+Slot Booking Count
+
+Recommended approach:
+
+Manage slot capacity through the database
+Use fields like:
+max_capacity
+booked_count
+Preferred Handling
+Best handled through API + DB validation
+Trigger can also be added later for extra safety
+5. Loyalty & Rewards
+Points Rule
+Each successful completed car wash gives 10 loyalty points
+Reward Threshold
+At 100 points, customer becomes eligible for free car wash
+Redemption Style
+In MVP, reward redemption will not be fully automated inside app
+Customer will be:
+Notified by email / alert
+Reward can be handled manually or by admin process
+Reset Rule
+After availing reward:
+Loyalty points reset to 0
+MVP Decision
+Loyalty feature must be included in MVP
+6. Notifications & Misc Features
+Notifications
+
+Required for:
+
+Booking confirmation
+Booking updates
+Service progress updates
+Loyalty alerts
+Payments
+No in-app payment
+Payment will be done externally
+Maps
+Google Maps redirect should be available
+Language
+Only one language is needed
+No multilingual support required
+Theme Support
+Light mode
+Dark mode
+7. Design / Branding
+Design Direction
+Main target platform is iPhone
+UI/UX should be designed according to iPhone style and feel
+Design Goal
+Clean
+Premium
+Professional
+Elegant
+Branding Direction
+Keep the app visually aligned with a modern car wash service brand
+Design should feel polished and mobile-first
+8. Flutter Technical Preferences
+Development Style
+App will run on localhost-based APIs
+Network layer and HTTP configuration should be designed according to localhost environment
+Platform Focus
+Main practical use will be:
+Android Studio
+Emulator / Simulator
+APK installation on mobile device
+Deployment Scope
+No Play Store deployment
+No live production deployment for now
+Current Working Environment
+XAMPP for local backend
+PHP admin side
+Android Studio for Flutter app
+Mobile testing through APK
+9. Project Structure & Naming
+Project Name
+Simple name is enough
+No domain-style naming required
+You are okay with selecting any simple project name
+Suggested Simple Names
+Aqua Car Wash
+Aqua Wash
+Aqua Admin
+Aqua Service App
+10. Environment & Secrets
+Environment
+Local environment only
+XAMPP-based setup
+Current Setup
+PHP backend/admin
+PostgreSQL database
+Flutter app on Android Studio
+APK-based testing on mobile
+Not Required Right Now
+Production domain
+Live server setup
+Play Store configuration
+Complex deployment secrets
+11. Deliverables & Timeline
+Deliverable Goal
+Working prototype / demo urgently
+Delivery Priority
+Complete as soon as possible
+Focus on MVP and demo-ready system first
+Immediate Target
+Fast development
+Functional demo
+APK testing on mobile device
+Current Status Summary
+
+So far, your project specification clearly defines:
+
+User-side basic flow
+Authentication
+Localhost backend/API requirement
+Booking rules
+Loyalty system
+Notifications
+iPhone-inspired design direction
+Flutter local development preferences
+Local XAMPP environment
+Urgent MVP delivery goal
+Important Notes Still Not Fully Defined
+
+These are not missing completely, but will still need more detail later during implementation:
+
+Full screen-by-screen list
+Final navigation flow
+Exact design colors / branding palette
+State management choice (Provider / Riverpod / Bloc / GetX)
+HTTP client preference (http / dio)
+Routing preference
+Local storage preference
+Bundle/package name

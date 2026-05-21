@@ -1,0 +1,40 @@
+@startuml AquaWash_Agile_SprintWorkflow
+title Aqua Wash — Agile sprint workflow (one iteration)
+
+start
+
+:Refine **Product Backlog**\n(epics → user stories,\nestimate / order);
+
+:**Sprint Planning**\npull top items into\n**Sprint Backlog** (realistic scope);
+
+partition "**Sprint execution** (time-boxed)" {
+  if (Story needs DB?) then (yes)
+    :Migration / SQL +\napply on PostgreSQL;
+  else (no)
+  endif
+  partition Dev team {
+    :Implement **admin-web/api/**\n+ tests / manual checks;
+    :Implement **customer-app/**\nand/or **admin-web/php/**;
+  }
+  :Integrate daily on **shared branch**\n(XAMPP + PostgreSQL + URLs);
+  :Sync blockers\n(lightweight "daily");
+}
+
+:**Sprint Review**\ndemo Increment to stakeholders\n(app + API working end-to-end);
+
+if (**Definition of Done** met?) then (yes)
+  :Smoke checklist\n(PROJECT_WORKING_STEPS);
+  :Update handoff / release notes;
+else (no)
+  :Carry over or split story;
+endif
+
+:**Sprint Retrospective**\nwhat to improve next sprint;
+
+stop
+
+note right
+  **DoD** example: API contract stable,\nFlutter screen wired, happy-path tested,\nconfig documented (Stripe, …).
+end note
+
+@enduml

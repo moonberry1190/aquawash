@@ -1,0 +1,761 @@
+-- DROP SCHEMA public;
+
+CREATE SCHEMA public AUTHORIZATION postgres;
+-- public.loyalty_programs definition
+
+-- Drop table
+
+-- DROP TABLE public.loyalty_programs;
+
+CREATE TABLE public.loyalty_programs ( id uuid DEFAULT gen_random_uuid() NOT NULL, program_name varchar(120) NULL, CONSTRAINT loyalty_programs_pkey PRIMARY KEY (id));
+
+-- Permissions
+
+ALTER TABLE public.loyalty_programs OWNER TO postgres;
+GRANT ALL ON TABLE public.loyalty_programs TO postgres;
+
+
+-- public.service_packages definition
+
+-- Drop table
+
+-- DROP TABLE public.service_packages;
+
+CREATE TABLE public.service_packages ( id uuid DEFAULT gen_random_uuid() NOT NULL, "name" varchar(120) NOT NULL, description text NULL, base_price numeric(10, 2) NULL, estimated_duration_min int4 NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT service_packages_base_price_check CHECK ((base_price >= (0)::numeric)), CONSTRAINT service_packages_estimated_duration_min_check CHECK ((estimated_duration_min > 0)), CONSTRAINT service_packages_name_key UNIQUE (name), CONSTRAINT service_packages_pkey PRIMARY KEY (id));
+
+-- Permissions
+
+ALTER TABLE public.service_packages OWNER TO postgres;
+GRANT ALL ON TABLE public.service_packages TO postgres;
+
+
+-- public.slot_templates definition
+
+-- Drop table
+
+-- DROP TABLE public.slot_templates;
+
+CREATE TABLE public.slot_templates ( id uuid DEFAULT gen_random_uuid() NOT NULL, day_of_week int2 NULL, start_time time NOT NULL, end_time time NOT NULL, max_capacity int4 NULL, CONSTRAINT slot_templates_check CHECK ((end_time > start_time)), CONSTRAINT slot_templates_day_of_week_check CHECK (((day_of_week >= 0) AND (day_of_week <= 6))), CONSTRAINT slot_templates_max_capacity_check CHECK ((max_capacity > 0)), CONSTRAINT slot_templates_pkey PRIMARY KEY (id));
+
+-- Permissions
+
+ALTER TABLE public.slot_templates OWNER TO postgres;
+GRANT ALL ON TABLE public.slot_templates TO postgres;
+
+
+-- public.users definition
+
+-- Drop table
+
+-- DROP TABLE public.users;
+
+CREATE TABLE public.users ( id uuid DEFAULT gen_random_uuid() NOT NULL, full_name varchar(150) NOT NULL, email varchar(255) NULL, phone varchar(30) NULL, is_active bool DEFAULT true NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT users_email_key UNIQUE (email), CONSTRAINT users_pkey PRIMARY KEY (id));
+
+-- Table Triggers
+
+create trigger users_update before
+update
+    on
+    public.users for each row execute function update_timestamp();
+
+-- Permissions
+
+ALTER TABLE public.users OWNER TO postgres;
+GRANT ALL ON TABLE public.users TO postgres;
+
+
+-- public.loyalty_wallets definition
+
+-- Drop table
+
+-- DROP TABLE public.loyalty_wallets;
+
+CREATE TABLE public.loyalty_wallets ( id uuid DEFAULT gen_random_uuid() NOT NULL, user_id uuid NULL, current_points int4 DEFAULT 0 NULL, CONSTRAINT loyalty_wallets_pkey PRIMARY KEY (id), CONSTRAINT loyalty_wallets_user_id_key UNIQUE (user_id), CONSTRAINT loyalty_wallets_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id));
+
+-- Permissions
+
+ALTER TABLE public.loyalty_wallets OWNER TO postgres;
+GRANT ALL ON TABLE public.loyalty_wallets TO postgres;
+
+
+-- public.rewards_catalog definition
+
+-- Drop table
+
+-- DROP TABLE public.rewards_catalog;
+
+CREATE TABLE public.rewards_catalog ( id uuid DEFAULT gen_random_uuid() NOT NULL, reward_type varchar(20) NULL, discount_percent numeric(5, 2) NULL, free_package_id uuid NULL, bonus_points int4 NULL, CONSTRAINT rewards_catalog_check CHECK (((((reward_type)::text = 'discount'::text) AND (discount_percent IS NOT NULL)) OR (((reward_type)::text = 'free_service'::text) AND (free_package_id IS NOT NULL)) OR (((reward_type)::text = 'bonus_points'::text) AND (bonus_points IS NOT NULL)))), CONSTRAINT rewards_catalog_pkey PRIMARY KEY (id), CONSTRAINT rewards_catalog_reward_type_check CHECK (((reward_type)::text = ANY ((ARRAY['discount'::character varying, 'free_service'::character varying, 'bonus_points'::character varying])::text[]))), CONSTRAINT rewards_catalog_free_package_id_fkey FOREIGN KEY (free_package_id) REFERENCES public.service_packages(id));
+
+-- Permissions
+
+ALTER TABLE public.rewards_catalog OWNER TO postgres;
+GRANT ALL ON TABLE public.rewards_catalog TO postgres;
+
+
+-- public.service_slots definition
+
+-- Drop table
+
+-- DROP TABLE public.service_slots;
+
+CREATE TABLE public.service_slots ( id uuid DEFAULT gen_random_uuid() NOT NULL, slot_template_id uuid NULL, slot_date date NOT NULL, start_time time NOT NULL, end_time time NOT NULL, max_capacity int4 NULL, booked_count int4 DEFAULT 0 NULL, CONSTRAINT service_slots_booked_count_check CHECK ((booked_count >= 0)), CONSTRAINT service_slots_check CHECK ((booked_count <= max_capacity)), CONSTRAINT service_slots_check1 CHECK ((end_time > start_time)), CONSTRAINT service_slots_max_capacity_check CHECK ((max_capacity > 0)), CONSTRAINT service_slots_pkey PRIMARY KEY (id), CONSTRAINT service_slots_slot_date_start_time_end_time_key UNIQUE (slot_date, start_time, end_time), CONSTRAINT service_slots_slot_template_id_fkey FOREIGN KEY (slot_template_id) REFERENCES public.slot_templates(id));
+
+-- Permissions
+
+ALTER TABLE public.service_slots OWNER TO postgres;
+GRANT ALL ON TABLE public.service_slots TO postgres;
+
+
+-- public.user_auth_accounts definition
+
+-- Drop table
+
+-- DROP TABLE public.user_auth_accounts;
+
+CREATE TABLE public.user_auth_accounts ( id uuid DEFAULT gen_random_uuid() NOT NULL, user_id uuid NOT NULL, provider varchar(20) NOT NULL, provider_user_id varchar(255) NULL, password_hash text NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT user_auth_accounts_pkey PRIMARY KEY (id), CONSTRAINT user_auth_accounts_provider_check CHECK (((provider)::text = ANY ((ARRAY['local'::character varying, 'google'::character varying])::text[]))), CONSTRAINT user_auth_accounts_provider_provider_user_id_key UNIQUE (provider, provider_user_id), CONSTRAINT user_auth_accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE);
+
+-- Permissions
+
+ALTER TABLE public.user_auth_accounts OWNER TO postgres;
+GRANT ALL ON TABLE public.user_auth_accounts TO postgres;
+
+
+-- public.vehicles definition
+
+-- Drop table
+
+-- DROP TABLE public.vehicles;
+
+CREATE TABLE public.vehicles ( id uuid DEFAULT gen_random_uuid() NOT NULL, user_id uuid NOT NULL, plate_number varchar(30) NOT NULL, make varchar(80) NULL, model varchar(80) NULL, color varchar(50) NULL, vehicle_type varchar(50) NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT vehicles_pkey PRIMARY KEY (id), CONSTRAINT vehicles_plate_number_key UNIQUE (plate_number), CONSTRAINT vehicles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE);
+
+-- Permissions
+
+ALTER TABLE public.vehicles OWNER TO postgres;
+GRANT ALL ON TABLE public.vehicles TO postgres;
+
+
+-- public.ai_recommendations definition
+
+-- Drop table
+
+-- DROP TABLE public.ai_recommendations;
+
+CREATE TABLE public.ai_recommendations ( id uuid DEFAULT gen_random_uuid() NOT NULL, service_slot_id uuid NULL, recommendation_type varchar(50) NULL, confidence_score numeric(5, 2) NULL, CONSTRAINT ai_recommendations_pkey PRIMARY KEY (id), CONSTRAINT ai_recommendations_service_slot_id_fkey FOREIGN KEY (service_slot_id) REFERENCES public.service_slots(id));
+
+-- Permissions
+
+ALTER TABLE public.ai_recommendations OWNER TO postgres;
+GRANT ALL ON TABLE public.ai_recommendations TO postgres;
+
+
+-- public.bookings definition
+
+-- Drop table
+
+-- DROP TABLE public.bookings;
+
+CREATE TABLE public.bookings ( id uuid DEFAULT gen_random_uuid() NOT NULL, user_id uuid NULL, vehicle_id uuid NULL, package_id uuid NULL, service_slot_id uuid NULL, booking_status varchar(20) DEFAULT 'pending'::character varying NULL, final_price numeric(10, 2) NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT bookings_booking_status_check CHECK (((booking_status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[]))), CONSTRAINT bookings_pkey PRIMARY KEY (id), CONSTRAINT bookings_package_id_fkey FOREIGN KEY (package_id) REFERENCES public.service_packages(id), CONSTRAINT bookings_service_slot_id_fkey FOREIGN KEY (service_slot_id) REFERENCES public.service_slots(id), CONSTRAINT bookings_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE, CONSTRAINT bookings_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id));
+
+-- Permissions
+
+ALTER TABLE public.bookings OWNER TO postgres;
+GRANT ALL ON TABLE public.bookings TO postgres;
+
+
+-- public.discount_offers definition
+
+-- Drop table
+
+-- DROP TABLE public.discount_offers;
+
+CREATE TABLE public.discount_offers ( id uuid DEFAULT gen_random_uuid() NOT NULL, service_slot_id uuid NULL, offer_title varchar(150) NULL, discount_percent numeric(5, 2) NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT discount_offers_discount_percent_check CHECK (((discount_percent >= (0)::numeric) AND (discount_percent <= (100)::numeric))), CONSTRAINT discount_offers_pkey PRIMARY KEY (id), CONSTRAINT discount_offers_service_slot_id_fkey FOREIGN KEY (service_slot_id) REFERENCES public.service_slots(id) ON DELETE CASCADE);
+
+-- Permissions
+
+ALTER TABLE public.discount_offers OWNER TO postgres;
+GRANT ALL ON TABLE public.discount_offers TO postgres;
+
+
+-- public.invoices definition
+
+-- Drop table
+
+-- DROP TABLE public.invoices;
+
+CREATE TABLE public.invoices ( id uuid DEFAULT gen_random_uuid() NOT NULL, booking_id uuid NULL, user_id uuid NULL, invoice_no varchar(50) NULL, payment_status varchar(20) DEFAULT 'unpaid'::character varying NULL, grand_total numeric(10, 2) NULL, created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT invoices_booking_id_key UNIQUE (booking_id), CONSTRAINT invoices_invoice_no_key UNIQUE (invoice_no), CONSTRAINT invoices_payment_status_check CHECK (((payment_status)::text = ANY ((ARRAY['unpaid'::character varying, 'paid'::character varying])::text[]))), CONSTRAINT invoices_pkey PRIMARY KEY (id), CONSTRAINT invoices_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id), CONSTRAINT invoices_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id));
+
+-- Permissions
+
+ALTER TABLE public.invoices OWNER TO postgres;
+GRANT ALL ON TABLE public.invoices TO postgres;
+
+
+-- public.loyalty_transactions definition
+
+-- Drop table
+
+-- DROP TABLE public.loyalty_transactions;
+
+CREATE TABLE public.loyalty_transactions ( id uuid DEFAULT gen_random_uuid() NOT NULL, wallet_id uuid NULL, user_id uuid NULL, points int4 NULL, txn_type varchar(20) NULL, CONSTRAINT loyalty_transactions_pkey PRIMARY KEY (id), CONSTRAINT loyalty_transactions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id), CONSTRAINT loyalty_transactions_wallet_id_fkey FOREIGN KEY (wallet_id) REFERENCES public.loyalty_wallets(id));
+
+-- Permissions
+
+ALTER TABLE public.loyalty_transactions OWNER TO postgres;
+GRANT ALL ON TABLE public.loyalty_transactions TO postgres;
+
+
+-- public.reward_redemptions definition
+
+-- Drop table
+
+-- DROP TABLE public.reward_redemptions;
+
+CREATE TABLE public.reward_redemptions ( id uuid DEFAULT gen_random_uuid() NOT NULL, reward_id uuid NULL, user_id uuid NULL, points_used int4 NULL, CONSTRAINT reward_redemptions_pkey PRIMARY KEY (id), CONSTRAINT reward_redemptions_points_used_check CHECK ((points_used > 0)), CONSTRAINT reward_redemptions_reward_id_fkey FOREIGN KEY (reward_id) REFERENCES public.rewards_catalog(id), CONSTRAINT reward_redemptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id));
+
+-- Permissions
+
+ALTER TABLE public.reward_redemptions OWNER TO postgres;
+GRANT ALL ON TABLE public.reward_redemptions TO postgres;
+
+
+-- public.booking_status_history definition
+
+-- Drop table
+
+-- DROP TABLE public.booking_status_history;
+
+CREATE TABLE public.booking_status_history ( id uuid DEFAULT gen_random_uuid() NOT NULL, booking_id uuid NULL, old_status varchar(20) NULL, new_status varchar(20) NULL, changed_at timestamp DEFAULT CURRENT_TIMESTAMP NULL, CONSTRAINT booking_status_history_new_status_check CHECK (((new_status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[]))), CONSTRAINT booking_status_history_pkey PRIMARY KEY (id), CONSTRAINT booking_status_history_booking_id_fkey FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE);
+
+-- Permissions
+
+ALTER TABLE public.booking_status_history OWNER TO postgres;
+GRANT ALL ON TABLE public.booking_status_history TO postgres;
+
+
+
+-- DROP FUNCTION public.armor(bytea);
+
+CREATE OR REPLACE FUNCTION public.armor(bytea)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_armor$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.armor(bytea) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.armor(bytea) TO postgres;
+
+-- DROP FUNCTION public.armor(bytea, _text, _text);
+
+CREATE OR REPLACE FUNCTION public.armor(bytea, text[], text[])
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_armor$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.armor(bytea, _text, _text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.armor(bytea, _text, _text) TO postgres;
+
+-- DROP FUNCTION public.crypt(text, text);
+
+CREATE OR REPLACE FUNCTION public.crypt(text, text)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_crypt$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.crypt(text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.crypt(text, text) TO postgres;
+
+-- DROP FUNCTION public.dearmor(text);
+
+CREATE OR REPLACE FUNCTION public.dearmor(text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_dearmor$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.dearmor(text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.dearmor(text) TO postgres;
+
+-- DROP FUNCTION public.decrypt(bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.decrypt(bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_decrypt$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.decrypt(bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.decrypt(bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.decrypt_iv(bytea, bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.decrypt_iv(bytea, bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_decrypt_iv$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.decrypt_iv(bytea, bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.decrypt_iv(bytea, bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.digest(text, text);
+
+CREATE OR REPLACE FUNCTION public.digest(text, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_digest$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.digest(text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.digest(text, text) TO postgres;
+
+-- DROP FUNCTION public.digest(bytea, text);
+
+CREATE OR REPLACE FUNCTION public.digest(bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_digest$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.digest(bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.digest(bytea, text) TO postgres;
+
+-- DROP FUNCTION public.encrypt(bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.encrypt(bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_encrypt$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.encrypt(bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.encrypt(bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.encrypt_iv(bytea, bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.encrypt_iv(bytea, bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_encrypt_iv$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.encrypt_iv(bytea, bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.encrypt_iv(bytea, bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.gen_random_bytes(int4);
+
+CREATE OR REPLACE FUNCTION public.gen_random_bytes(integer)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_random_bytes$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.gen_random_bytes(int4) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.gen_random_bytes(int4) TO postgres;
+
+-- DROP FUNCTION public.gen_random_uuid();
+
+CREATE OR REPLACE FUNCTION public.gen_random_uuid()
+ RETURNS uuid
+ LANGUAGE c
+ PARALLEL SAFE
+AS '$libdir/pgcrypto', $function$pg_random_uuid$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.gen_random_uuid() OWNER TO postgres;
+GRANT ALL ON FUNCTION public.gen_random_uuid() TO postgres;
+
+-- DROP FUNCTION public.gen_salt(text, int4);
+
+CREATE OR REPLACE FUNCTION public.gen_salt(text, integer)
+ RETURNS text
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_gen_salt_rounds$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.gen_salt(text, int4) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.gen_salt(text, int4) TO postgres;
+
+-- DROP FUNCTION public.gen_salt(text);
+
+CREATE OR REPLACE FUNCTION public.gen_salt(text)
+ RETURNS text
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_gen_salt$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.gen_salt(text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.gen_salt(text) TO postgres;
+
+-- DROP FUNCTION public.hmac(bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.hmac(bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_hmac$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.hmac(bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.hmac(bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.hmac(text, text, text);
+
+CREATE OR REPLACE FUNCTION public.hmac(text, text, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pg_hmac$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.hmac(text, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.hmac(text, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_armor_headers(in text, out text, out text);
+
+CREATE OR REPLACE FUNCTION public.pgp_armor_headers(text, OUT key text, OUT value text)
+ RETURNS SETOF record
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_armor_headers$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_armor_headers(in text, out text, out text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_armor_headers(in text, out text, out text) TO postgres;
+
+-- DROP FUNCTION public.pgp_key_id(bytea);
+
+CREATE OR REPLACE FUNCTION public.pgp_key_id(bytea)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_key_id_w$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_key_id(bytea) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_key_id(bytea) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_decrypt(bytea, bytea, text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_decrypt(bytea, bytea, text, text)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_decrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_decrypt(bytea, bytea, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_decrypt(bytea, bytea, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_decrypt(bytea, bytea);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_decrypt(bytea, bytea)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_decrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_decrypt(bytea, bytea) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_decrypt(bytea, bytea) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_decrypt(bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_decrypt(bytea, bytea, text)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_decrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_decrypt(bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_decrypt(bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_decrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_decrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_decrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_decrypt_bytea(bytea, bytea, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_encrypt(text, bytea);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_encrypt(text, bytea)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_encrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_encrypt(text, bytea) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_encrypt(text, bytea) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_encrypt(text, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_encrypt(text, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_encrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_encrypt(text, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_encrypt(text, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_encrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea);
+
+CREATE OR REPLACE FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_pub_encrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_pub_encrypt_bytea(bytea, bytea) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_decrypt(bytea, text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_decrypt(bytea, text, text)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_decrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_decrypt(bytea, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_decrypt(bytea, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_decrypt(bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_decrypt(bytea, text)
+ RETURNS text
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_decrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_decrypt(bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_decrypt(bytea, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_decrypt_bytea(bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_decrypt_bytea(bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_decrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_decrypt_bytea(bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_decrypt_bytea(bytea, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_decrypt_bytea(bytea, text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_decrypt_bytea(bytea, text, text)
+ RETURNS bytea
+ LANGUAGE c
+ IMMUTABLE PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_decrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_decrypt_bytea(bytea, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_decrypt_bytea(bytea, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_encrypt(text, text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_encrypt(text, text, text)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_encrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_encrypt(text, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_encrypt(text, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_encrypt(text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_encrypt(text, text)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_encrypt_text$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_encrypt(text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_encrypt(text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_encrypt_bytea(bytea, text, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_encrypt_bytea(bytea, text, text)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_encrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_encrypt_bytea(bytea, text, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_encrypt_bytea(bytea, text, text) TO postgres;
+
+-- DROP FUNCTION public.pgp_sym_encrypt_bytea(bytea, text);
+
+CREATE OR REPLACE FUNCTION public.pgp_sym_encrypt_bytea(bytea, text)
+ RETURNS bytea
+ LANGUAGE c
+ PARALLEL SAFE STRICT
+AS '$libdir/pgcrypto', $function$pgp_sym_encrypt_bytea$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.pgp_sym_encrypt_bytea(bytea, text) OWNER TO postgres;
+GRANT ALL ON FUNCTION public.pgp_sym_encrypt_bytea(bytea, text) TO postgres;
+
+-- DROP FUNCTION public.update_timestamp();
+
+CREATE OR REPLACE FUNCTION public.update_timestamp()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+   NEW.updated_at = CURRENT_TIMESTAMP;
+   RETURN NEW;
+END;
+$function$
+;
+
+-- Permissions
+
+ALTER FUNCTION public.update_timestamp() OWNER TO postgres;
+GRANT ALL ON FUNCTION public.update_timestamp() TO postgres;
+
+
+-- Permissions
+
+GRANT ALL ON SCHEMA public TO postgres;

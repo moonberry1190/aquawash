@@ -1,0 +1,30 @@
+1. Explain what booking_status values admins can use when editing a booking in AquaWash admin.
+2. A customer says they paid online but the booking still shows unpaid. What should the admin check first?
+3. When is wash progress shown to customers, and what stages does it use?
+4. How should we decide between cancelling a booking versus issuing a refund?
+5. We are running out of capacity on Saturday morning slots. What operational levers can the admin team pull?
+6. What is the role of PostgreSQL in this stack versus MySQL shipped with WAMP?
+7. The Slot demand AI page is empty after running the ML pipeline button. What should we verify?
+8. Explain what context the Admin AI assistant receives when an admin asks a question in the AI page.
+9. Admin AI returns 'request failed' or times out. Give a concise checklist.
+10. How should admins handle a no-show for a paid booking?
+11. What data should we gather before moving a booking to a different service slot?
+12. A VIP customer wants priority on a full slot. How should the team respond operationally?
+13. How do packages interact with bookings in admin reporting?
+14. What is a sensible escalation path when the Flutter customer app cannot reach the API?
+15. How should refunds be recorded for accounting if we use Stripe?
+16. What is the difference between pending and unpaid in day-to-day operations?
+17. How can admins reduce disputes about final_price at check-in?
+18. What should nightly admin review include for cash and card alignment?
+19. A customer booked the wrong vehicle plate. How do we fix it safely?
+20. When should we add new service slots versus editing max_capacity on existing slots?
+21. How do we communicate an unexpected closure (equipment failure) to affected customers?
+22. What metrics from ‘bookings today’ help decide staffing at noon?
+23. Explain why enabling pdo_pgsql in PHP matters for this project.
+24. A staff member accidentally changed booking_status twice. How do we audit what happened?
+25. What is a good response when a customer asks for detailed chemical usage per package?
+26. How should loyalty or repeat customers be recognized at the wash without breaking privacy rules?
+27. What should we check if invoices PDFs fail to generate from admin?
+28. How can we reduce fraudulent bookings (stolen cards) before service starts?
+29. What is the purpose of the FastAPI ai_server bridge on port 8001?
+30. Give a checklist for launching a holiday promotion without breaking slot fairness.

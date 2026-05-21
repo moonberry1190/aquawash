@@ -1,0 +1,14 @@
+# CORS headers so the Flutter web/dev tooling can hit the API from any origin.
+# (Native Android/iOS does not enforce CORS, but we keep this open for dev.)
+
+<IfModule mod_headers.c>
+    Header always set Access-Control-Allow-Origin  "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE"
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization, Accept"
+    Header always set Access-Control-Max-Age       "86400"
+</IfModule>
+
+# Let the OPTIONS pre-flight succeed without running PHP.
+RewriteEngine On
+RewriteCond %{REQUEST_METHOD} OPTIONS
+RewriteRule ^(.*)$ $1 [R=204,L]

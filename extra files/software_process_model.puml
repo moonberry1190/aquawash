@@ -1,0 +1,39 @@
+@startuml AquaWash_SoftwareProcess_Agile
+title Aqua Wash — Software process model (Agile / Scrum)
+
+skinparam backgroundColor #FEFEFE
+skinparam defaultTextAlignment center
+
+legend top left
+  **Agile:** short time-boxed **Sprints**, prioritized **Product Backlog**,
+  each sprint delivers a **potentially shippable Increment** (API + DB + app).
+  **Scrum roles (mapped to your team):** Product vision & backlog priorities;
+  Developers (Flutter + PHP + API + DB); same single **PostgreSQL** product.
+end legend
+
+rectangle "**Waterfall (contrast)**\nfixed long phases,\nlate integration" as CLASS #LightPink
+
+rectangle "**Agile delivery (Aqua Wash)**" as AG #LightGreen {
+  rectangle "**Sprint 0 / Inception**\nenv + DB schema + migrations;\nadmin baseline; API bootstrap + auth" as S0
+  rectangle "**Early epics → sprints**\nexample: Auth + onboarding sprint\nREST tokens + Flutter login/home" as S1
+  rectangle "**Ongoing sprints**\nbacklog items: vertical slices\n(API + Flutter and/or admin + tests)" as SN
+  rectangle "**Backlog themes**\nVehicles, Packages,\nHistory, Book slot, Home, Payments…" as BL
+  S0 -down-> S1
+  S1 -down-> SN
+  SN -down-> BL
+}
+
+rectangle "**Scrum events**\nSprint Planning, Daily sync (as needed),\nSprint Review (demo), Retrospective" as EVT #Wheat
+rectangle "**Artifacts**\nProduct Backlog, Sprint Backlog,\nIncrement, DoD (smoke + handoff)" as ART #LightYellow
+
+AG -right-> EVT
+AG -down-> ART
+CLASS ..> AG : avoid
+
+note bottom of AG
+  Ceremonies can be lightweight for a small FYP team;
+  keep **short sprints** (e.g. 1–2 weeks) and **working software** each sprint.
+  See handoff MD + software_process_model_workflow.puml (sprint loop).
+end note
+
+@enduml

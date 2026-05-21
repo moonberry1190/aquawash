@@ -1,0 +1,346 @@
+﻿================================================================================
+  AQUA WASH — PROJECT PRESENTATION GUIDE (MODULE-WISE)
+  Customer app (Flutter) · Admin portal (PHP) · REST API · PostgreSQL
+================================================================================
+
+This document explains both sides of the project in plain language, lists the
+main files involved, and covers: REST API, payment gateway (Stripe), AI
+features, live wash progress, and loyalty points.
+
+--------------------------------------------------------------------------------
+1. BIG PICTURE (HOW THE PIECES FIT)
+--------------------------------------------------------------------------------
+
+- Customer mobile app: Flutter app in folder `customer-app/`. It talks to your
+  backend over HTTP (JSON). The base URL is set in
+  `customer-app/lib/core/api/api_client.dart` (localhost vs Android emulator).
+
+- Backend for customers: PHP JSON API under `admin-web/api/`. One entry style:
+  `http://<your-host>/final/admin-web/api/...`. All responses are JSON. Auth uses
+  a Bearer token in the `Authorization` header (see `admin-web/api/_bootstrap.php`).
+
+- Database: PostgreSQL (connection in `admin-web/php/includes/config.php` and
+  `database.php`). Schema notes: `DB/working schema db.txt`.
+
+- Admin staff: Browser-based PHP UI under `admin-web/php/` (session login, not
+  the same as customer Bearer tokens). Sidebar navigation is defined in
+  `admin-web/php/includes/admin_layout.php`.
+
+- Payment: Stripe. Server holds the secret key; the app gets a publishable key
+  and client secret from the API. Config: `admin-web/api/config/stripe.php`
+  (never commit real keys to public repos).
+
+- AI (two different things in this project):
+  (A) "Admin AI assistant" — chat helper for staff, using Ollama(llama:3:8b) + a small
+      FastAPI proxy (`admin-web/ai/ai_server.py`).
+  (B) "Slot demand AI" — optional ML pipeline (scikit-learn) triggered from
+      admin; config points to `ml/loyalty_ml/pipeline.py` relative to project root
+      (`admin-web/php/includes/config.php` key `loyalty_ml`). The admin screen
+      is `admin-web/php/loyalty_ml/index.php`.
+
+--------------------------------------------------------------------------------
+2. CUSTOMER SIDE (FLUTTER) — MODULE BY MODULE
+--------------------------------------------------------------------------------
+
+Core (shared infrastructure)
+- `customer-app/lib/main.dart`, `customer-app/lib/app.dart` — app bootstrap.
+- `customer-app/lib/core/api/api_client.dart` — Dio HTTP client, API base URL,
+  attaches Bearer token from secure storage.
+- `customer-app/lib/core/api/api_exception.dart` — maps server errors to messages
+  (including account locked / disabled codes).
+- `customer-app/lib/core/storage/auth_storage.dart` — saves token and user.
+- `customer-app/lib/core/config/stripe_config.dart` — Stripe publishable key for
+  PaymentSheet (must match server/project).
+- `customer-app/lib/core/router/app_router.dart` — all routes (splash, login,
+  home, booking, checkout, profile, vehicles, packages, etc.).
+
+Authentication
+- Screens: `features/auth/screens/login_screen.dart`,
+  `register_screen.dart`, `forgot_password_screen.dart`.
+- Data: `features/auth/data/auth_repository.dart` — calls API auth endpoints.
+- State: `features/auth/providers/auth_controller.dart` — signed-in user including
+  `loyaltyPoints` from `/auth/me.php`.
+- Models: `features/auth/models/auth_models.dart`.
+
+Onboarding & splash
+- `features/splash/splash_screen.dart`
+- `features/onboarding/onboarding_screen.dart`
+- `core/storage/onboarding_storage.dart`
+
+Home (tabs: home, history, profile)
+- `features/home/home_screen.dart`
+- `features/home/data/home_repository.dart` — GET `/customer/home.php`
+  (upcoming bookings, loyalty settle, etc.).
+- `features/home/models/home_models.dart`
+- Tabs: `features/home/tabs/home_tab.dart`, `history_tab.dart`, `profile_tab.dart`
+
+Packages (browse services)
+- `features/packages/screens/packages_screen.dart`,
+  `package_details_screen.dart`
+- `features/packages/data/packages_repository.dart` — `/customer/packages/list.php`
+- `features/packages/models/package.dart`
+
+Booking a slot
+- `features/booking/screens/book_slot_screen.dart` — choose vehicle, slot,
+  creates booking then navigates to checkout if appropriate.
+- `features/booking/data/booking_repository.dart` — slots list, create booking
+  (`/customer/slots/list.php`, `/customer/bookings/create.php`).
+- `features/booking/models/slot.dart`
+
+Payments (Stripe)
+- `features/payment/screens/checkout_screen.dart` — flow: create PaymentIntent
+  → init Stripe PaymentSheet → on success call confirm on server.
+- `features/payment/data/payment_repository.dart` — POST
+  `/customer/payments/create_intent.php`, `/customer/payments/confirm.php`
+- `features/payment/models/payment_intent_response.dart`
+
+Bookings & wash progress
+- `features/bookings/screens/booking_details_screen.dart` — shows timeline for
+  paid bookings.
+- `features/bookings/screens/history_screen.dart`
+- `features/bookings/data/bookings_repository.dart` — `/customer/bookings/list.php`,
+  cancel, etc.
+- `features/bookings/models/booking.dart` — includes optional `washProgress`.
+- `features/bookings/models/wash_progress.dart` — same stage logic as server:
+  slot window split into 4 equal parts (pre-wash, washing, drying, polishing);
+  can recompute locally every second for smooth UI.
+- `features/bookings/widgets/wash_progress_timeline.dart` — visual timeline.
+
+Vehicles
+- `features/vehicles/screens/vehicles_screen.dart`, `vehicle_form_screen.dart`
+- `features/vehicles/data/vehicles_repository.dart` — CRUD under`/customer/vehicles/…`
+
+Invoices
+- `features/invoices/data/invoice_repository.dart` — download links from API
+  (`/customer/invoices/…`)
+
+Refunds
+- `features/refunds/data/refund_repository.dart`
+- `features/refunds/widgets/request_refund_sheet.dart`
+- `features/refunds/models/refund_request.dart`
+
+Profile & loyalty (UI)
+- `features/profile/screens/edit_profile_screen.dart`
+- `features/profile/screens/loyalty_rewards_screen.dart` — shows points and
+  explains “10 points per completed wash” (ties to server rules).
+- `features/profile/screens/help_support_screen.dart`, `notifications_screen.dart`
+
+Branding / theme
+- `core/theme/app_theme.dart`, `app_colors.dart`, `core/branding/brand_assets.dart`,
+  `core/widgets/brand_logo.dart`
+
+--------------------------------------------------------------------------------
+3. CUSTOMER REST API (PHP) — ENDPOINT MAP
+--------------------------------------------------------------------------------
+
+All under `admin-web/api/` with shared bootstrap `admin-web/api/_bootstrap.php`
+(JSON, CORS, Bearer auth helpers).
+
+Auth (`admin-web/api/auth/`)
+- `login.php` — POST: email/phone + password → JWT/session token + user (+ loyalty
+  after settle).
+- `register.php` — new customer account (local auth provider).
+- `logout.php`
+- `forgot_password.php`
+- `me.php` — GET current user; includes `loyalty_points` after
+  `loyalty_points_current()` in `admin-web/php/includes/loyalty_repo.php`.
+
+Customer (`admin-web/api/customer/`)
+- `home.php` — dashboard payload: loyalty settle, upcoming paid bookings, each
+  with `wash_progress` from `admin-web/api/_lib/wash_progress.php`.
+- `bookings/list.php`, `bookings/create.php`, `bookings/cancel.php`
+- `slots/list.php` — available time windows.
+- `packages/list.php`
+- `vehicles/create.php`, `list.php`, `update.php`, `delete.php`, `_form.php`
+- `payments/create_intent.php` — Stripe PaymentIntent + `transactions` row;
+  uses `admin-web/api/_lib/stripe_client.php` and `api/config/stripe.php`.
+- `payments/confirm.php` — verifies payment with Stripe server-side; marks booking
+  paid; invoice/transaction updates as implemented.
+- `invoices/download.php`, `invoices/download_url.php` — PDF or URL helpers;
+  PDF helpers in `admin-web/api/_lib/invoice_pdf.php`, `invoice_template.php`.
+- `refunds/create.php`, `refunds/list.php` — logic shares
+  `admin-web/api/_lib/refunds.php`.
+
+Config (`admin-web/api/config/`)
+- `company.php` — branding/company info for apps.
+- `stripe.php` — Stripe keys and currency (server only).
+
+Libraries (`admin-web/api/_lib/`)
+- `wash_progress.php` — computes stage and progress for a paid booking from slot
+  start/end times and business timezone (`admin-web/php/includes/app_timezone.php`).
+- `stripe_client.php` — Stripe SDK bootstrap.
+- `invoice_pdf.php`, `invoice_template.php`, `refunds.php`
+
+--------------------------------------------------------------------------------
+4. ADMIN SIDE (STAFF BROWSER UI) — MODULE BY MODULE
+--------------------------------------------------------------------------------
+
+Entry & auth
+- `admin-web/php/index.php`, `login_page.php`, `logout.php`
+- `admin-web/php/includes/auth.php` — `require_admin()`, CSRF, admin session.
+- `admin-web/php/tools/set_local_admin_password.php` — local dev helper (optional).
+
+Dashboard
+- `admin-web/php/dashboard.php`
+- `admin-web/php/views/dashboard_content.php`, `dashboard_grid.php`
+- Metrics use `admin-web/php/includes/dashboard_repo.php`, `reports_repo.php`,
+  `transactions_repo.php`, etc.
+
+Bookings
+- `admin-web/php/bookings/index.php`
+- Data: `admin-web/php/includes/bookings_repo.php`
+- Wash progress on admin uses same helper: `admin-web/api/_lib/wash_progress.php`
+
+Transactions & invoices
+- `admin-web/php/transactions/index.php` — `transactions_repo.php`
+- `admin-web/php/invoices/index.php`, `invoices/download.php` — `invoices_repo.php`
+
+Refunds (approve/reject customer requests)
+- `admin-web/php/refunds/index.php` — `refunds_repo.php`
+
+Slots & packages
+- `admin-web/php/slots/index.php` — `slots_repo.php`
+- `admin-web/php/packages/index.php` — `packages_repo.php`
+
+Users (customers)
+- `admin-web/php/users/index.php`, `users/edit.php` — `users_repo.php`
+
+Reports
+- `admin-web/php/reports/index.php`, `report_view.php`, `export.php`
+- Specific reports: `daily_booking_slots.php`, `sales_daily_monthly.php`,
+  `package_wise_bookings.php`, `cancelled_slots.php`, `weekly_monthly_summary.php`
+- Helpers: `reports_render.php`, `reports_fragment.php`, `reports_repo.php`
+
+Settings (company profile, etc.)
+- `admin-web/php/settings/index.php` — `settings_repo.php`
+
+Loyalty data (PHP used by API + admin)
+- `admin-web/php/includes/loyalty_repo.php` — points per completed wash (10),
+  wallet `loyalty_wallets`, ledger `loyalty_transactions`, atomic award via
+  `loyalty_points_awarded` on `bookings`.
+
+AI — Admin assistant (LLM chat for staff)
+- UI: `admin-web/php/admin_ai/index.php`
+- AJAX endpoint: `admin-web/php/admin_ai/chat.php` — builds context (today’s
+  revenue, booking counts, top packages) via `dashboard_repo.php`, then calls
+  `admin_ai_client.php`.
+- Client: `admin-web/php/includes/admin_ai_client.php` — HTTP POST to FastAPI.
+- Config: `admin-web/php/includes/config.php` section `admin_ai` (endpoint
+  `http://127.0.0.1:8001/admin-ai/chat`, model name, timeouts).
+- Python service: `admin-web/ai/ai_server.py` (FastAPI + Ollama on port 11434).
+- Start scripts: `admin-web/ai/run_admin_ai_server.bat`, top-level
+  `start_wamp_and_llm.bat` (Apache + Ollama + Admin AI).
+- Frontend JS: `admin-web/php/assets/admin_ai.js`
+
+AI / ML — Slot demand (“Loyalty ML” nav label)
+- UI: `admin-web/php/loyalty_ml/index.php`
+- `admin-web/php/includes/loyalty_ml_repo.php` — reads stored predictions.
+- `admin-web/php/includes/loyalty_ml_runner.php` — runs Python pipeline when
+  admin clicks “Run AI scoring”.
+- Config: `admin-web/php/includes/config.php` → `loyalty_ml` (python path, allow
+  web trigger).
+
+Shared layout & assets
+- `admin-web/php/includes/admin_layout.php`, `admin_layout_end.php`, `admin_paths.php`,
+  `admin_flash.php`, `config.php`, `database.php`, `app_timezone.php`
+- CSS/JS under `admin-web/php/assets/` (e.g. `styles.css`, module-specific CSS)
+
+--------------------------------------------------------------------------------
+5. PAYMENT GATEWAY (STRIPE) — SIMPLE EXPLANATION
+--------------------------------------------------------------------------------
+
+1. Customer finishes booking → app opens Checkout.
+2. App calls `create_intent.php` with `booking_id`. Server checks the booking,
+   creates a Stripe PaymentIntent, stores a row in `transactions` (pending),
+   returns `client_secret`, `publishable_key`, amounts.
+3. Flutter uses `flutter_stripe` PaymentSheet with that client secret.
+4. After the customer pays, app calls `confirm.php` with `payment_intent_id`.
+   Server asks Stripe again (never trust the client alone), then marks booking
+   paid and creates/updates invoice-related data.
+
+Key files
+- Server: `admin-web/api/customer/payments/create_intent.php`,
+  `confirm.php`, `admin-web/api/_lib/stripe_client.php`,
+  `admin-web/api/config/stripe.php`
+- App: `customer-app/lib/features/payment/` (repository + checkout screen),
+  `customer-app/lib/core/config/stripe_config.dart`
+
+--------------------------------------------------------------------------------
+6. WASH PROGRESS STATUS — SIMPLE EXPLANATION
+--------------------------------------------------------------------------------
+
+- Only **paid** bookings show a wash timeline. Pending/unpaid/cancelled/refunded
+  do not.
+
+- The booked time slot has a **start** and **end** time. That window is divided
+  into **four equal parts**, labeled: Pre-wash → Washing → Drying → Polishing.
+
+- Before start: stage = "scheduled". After end: "complete". Between: stage moves
+  through the four parts automatically based on current time — no staff clicks
+  required for the default behaviour.
+
+- Server computes a rich JSON snapshot in `wash_progress_for()`; Flutter can
+  also recompute in `WashProgress.compute()` so the UI can animate every second.
+
+Key files
+- `admin-web/api/_lib/wash_progress.php`
+- `admin-web/api/customer/home.php`, `admin-web/api/customer/bookings/list.php`
+  (attach progress to booking payloads)
+- `customer-app/lib/features/bookings/models/wash_progress.dart`
+- `customer-app/lib/features/bookings/widgets/wash_progress_timeline.dart`
+- `customer-app/lib/features/bookings/screens/booking_details_screen.dart`
+
+--------------------------------------------------------------------------------
+7. LOYALTY POINTS — SIMPLE EXPLANATION
+--------------------------------------------------------------------------------
+
+- Rule (code constant): **10 points** per **completed wash**, implemented in
+  `admin-web/php/includes/loyalty_repo.php` (`LOYALTY_POINTS_PER_COMPLETED_WASH`).
+
+- “Completed” for loyalty means: booking is **paid**, the slot’s **end time**
+  has passed, and points were not yet awarded for that booking. The code uses an
+  atomic update on `loyalty_points_awarded` to avoid double-crediting.
+
+- Balance lives in `loyalty_wallets.current_points`; history in
+  `loyalty_transactions`.
+
+- When the customer calls `/auth/me.php` or `/customer/home.php`, the server
+  runs `loyalty_settle_completed_washes()` first so points stay up to date.
+
+Key files
+- `admin-web/php/includes/loyalty_repo.php`
+- `admin-web/api/auth/me.php`, `admin-web/api/auth/login.php`,
+  `admin-web/api/customer/home.php`
+- App display: `customer-app/lib/features/profile/screens/loyalty_rewards_screen.dart`,
+  `features/home/tabs/profile_tab.dart`, `auth_controller.dart`
+
+--------------------------------------------------------------------------------
+8. OPTIONAL DIAGRAMS & DOCS (REFERENCE)
+--------------------------------------------------------------------------------
+
+UML / architecture (PlantUML sources in repo root):
+- `architecture_diagram.puml`, `system_sequence_model.puml`, `data_flow_model.puml`,
+  `data_model.puml`, `use_case_diagram.puml`
+
+Other handoff / steps docs (historical context):
+- `HANDOFF.md`, `NEXT_AGENT_HANDOFF.txt`, `PROJECT_WORKING_STEPS.txt`,
+  `CUSTOMER_APP_HANDOFF_SUMMARY.md`, `CURSOR_AGENT_NEW_PC_WAMP.md`
+
+--------------------------------------------------------------------------------
+9. SUGGESTED TALK TRACK FOR YOUR PRESENTATION
+--------------------------------------------------------------------------------
+
+1. Problem: digital booking and payment for a car wash; staff need a portal.
+2. Stack: Flutter + PHP API + PostgreSQL + Stripe; optional Ollama for admin
+   Q&A and sklearn pipeline for slot-demand insights.
+3. Customer journey: register → add vehicle → pick package & slot → pay (Stripe)
+   → watch live wash stages → earn loyalty points after the slot ends.
+4. Admin journey: dashboard → manage bookings/slots/packages/users → handle
+   refunds → run reports → optionally use Admin AI or Slot demand AI.
+5. Security: Bearer tokens for mobile; Stripe secret only on server; confirm
+   payment server-side.
+6. Closing: show file paths above as “where to look in the repo” for each feature.
+
+================================================================================
+End of document. Regenerate or edit this file as the project grows.
+================================================================================

@@ -1,0 +1,119 @@
+@startuml AquaWash_SSD_Login
+title System sequence — **Customer login** (email or phone + password)
+
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "Customer" as U
+participant "Flutter UI\n(screens)" as UI
+participant "AuthController /\nAuthRepository" as APP
+participant "ApiClient\n(Dio)" as DIO
+participant "**Mobile API**\n`POST …/auth/login.php`" as API
+database "**PostgreSQL**" as DB
+
+U -> UI : Enter identifier + password,\ntap Login
+UI -> APP : login(identifier, password)
+APP -> DIO : POST /auth/login.php\nJSON body
+DIO -> API : HTTPS request
+API -> DB : SELECT user +\n`user_auth_accounts`\n(provider = local)
+DB --> API : row or empty
+API -> API : verify password\n(state: active / locked / disabled)
+alt success
+  API -> DB : INSERT `user_api_tokens`\n(bearer hash)
+  DB --> API : ok
+  API --> DIO : 200 + token + user JSON
+  DIO --> APP : AuthSession
+  APP -> APP : save token\n(secure storage)
+  APP --> UI : signed in
+  UI --> U : Navigate to Home
+else invalid credentials / blocked
+  API --> DIO : 4xx JSON error
+  DIO --> APP : ApiException
+  APP --> UI : show message / dialog
+end
+
+@enduml
+
+newpage
+title System sequence — **Session bootstrap** (`me` after app start)
+
+autonumber
+
+actor "Customer" as U
+participant "Flutter\n(app start)" as UI
+participant "AuthController" as AC
+participant "ApiClient" as DIO
+participant "**GET …/auth/me.php**" as API
+database "**PostgreSQL**" as DB
+
+U -> UI : Open app
+UI -> AC : _bootstrap()
+AC -> AC : read stored bearer token
+AC -> DIO : GET /auth/me.php\nAuthorization: Bearer …
+DIO -> API : HTTPS
+API -> DB : resolve token hash → user
+DB --> API : user row
+API --> DIO : 200 + user JSON
+DIO --> AC : AuthUser
+AC --> UI : state = signedIn
+note right of API
+  On failure / timeout:\nclear token → signedOut
+end note
+
+@enduml
+
+newpage
+title System sequence — **Create payment** (Stripe PaymentIntent)
+
+autonumber
+
+actor "Customer" as U
+participant "Checkout UI +\nflutter_stripe" as UI
+participant "PaymentsRepository" as APP
+participant "ApiClient" as DIO
+participant "**POST …/payments/\ncreate_intent.php**" as API
+database "**PostgreSQL**" as DB
+participant "**Stripe API**" as STR
+
+U -> UI : Confirm pay
+UI -> APP : createIntent(bookingId)
+APP -> DIO : POST …/create_intent.php\nBearer + booking_id
+DIO -> API : HTTPS
+API -> DB : load booking,\ncheck payable state
+DB --> API : booking
+API -> STR : PaymentIntents.create\n(amount, currency, metadata)
+STR --> API : client_secret, …
+API --> DIO : 200 + clientSecret,\ncharged label, …
+DIO --> APP : PaymentIntentResponse
+APP --> UI : init PaymentSheet
+UI -> STR : present sheet\n(customer confirms)
+STR --> UI : success / cancel
+UI -> APP : POST …/payments/confirm.php\n(if success path)
+APP -> DIO : HTTPS + Bearer
+DIO -> API : update booking /\ninvoice as implemented
+API -> DB : COMMIT updates
+DB --> API : ok
+API --> DIO : 200
+DIO --> UI : done → navigate
+
+@enduml
+
+newpage
+title System sequence — **Admin updates booking** (session)
+
+autonumber
+
+actor "Staff" as A
+participant "Browser +\nAdmin PHP UI" as WEB
+participant "**Admin PHP**\n(bookings action)" as PHP
+database "**PostgreSQL**" as DB
+
+A -> WEB : Edit booking,\nsubmit form
+WEB -> PHP : POST (session cookie)
+PHP -> PHP : require_admin(),\nvalidate CSRF / input
+PHP -> DB : UPDATE `bookings` /\nrelated reads
+DB --> PHP : ok
+PHP --> WEB : redirect + flash
+WEB --> A : updated list / detail
+
+@enduml

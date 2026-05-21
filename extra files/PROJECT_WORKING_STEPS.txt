@@ -1,0 +1,143 @@
+================================================================================
+  AQUA WASH / CAR WASH FYP — PROJECT WORKING STEPS (STEP BY STEP)
+================================================================================
+Use this as a checklist: top = environment, then DB, then backend, then app,
+then ML. Adjust port (8080 vs 80) and folder name (/final/) to match your PC.
+
+--------------------------------------------------------------------------------
+PHASE 0 — WHAT THIS PROJECT IS
+--------------------------------------------------------------------------------
+  - Admin staff use a browser: PHP pages under admin-web/php/
+  - Customers use a Flutter app: customer-app/  →  talks to admin-web/api/
+  - One PostgreSQL database for everything (NOT MySQL)
+  - Optional: Python scores slot demand and fills public.ai_recommendations
+
+--------------------------------------------------------------------------------
+PHASE 1 — INSTALL ON THE MACHINE
+--------------------------------------------------------------------------------
+  1. Install WAMP or XAMPP (Apache + PHP 8+).
+  2. Install PostgreSQL; remember postgres user password and port (default 5432).
+  3. Install Composer (for admin-web).
+  4. For mobile: install Flutter SDK + Android Studio / device.
+  5. For ML: install Python 3 + pip (optional).
+
+--------------------------------------------------------------------------------
+PHASE 2 — PUT THE PROJECT ON THE WEB SERVER
+--------------------------------------------------------------------------------
+  1. Copy the whole project folder under the web root, e.g.:
+       C:\wamp64\www\final   or   C:\xampp\htdocs\final
+  2. Note the folder name (e.g. final) — it is the first part of the URL path.
+  3. Start Apache. If you use port 8080 (not 80), remember that for all URLs.
+
+--------------------------------------------------------------------------------
+PHASE 3 — PHP EXTENSIONS (POSTGRESQL)
+--------------------------------------------------------------------------------
+  1. Open php.ini (WAMP/XAMPP menu → PHP → php.ini).
+  2. Enable: extension=pdo_pgsql and extension=pgsql (uncomment if needed).
+  3. Restart Apache.
+  4. Optional check: php -m  should list pdo_pgsql (use WAMP’s php.exe if needed).
+
+--------------------------------------------------------------------------------
+PHASE 4 — DATABASE
+--------------------------------------------------------------------------------
+  1. Create an empty PostgreSQL database (e.g. aquawash or your chosen name).
+  2. Either:
+       A) Restore from a pg_dump backup you have, OR
+       B) Run SQL files from DB/ in the correct dependency order for a fresh
+          install (base schema first, then migrations — follow your team’s order
+          or DB/working schema if you use one).
+  3. Confirm you can connect with psql or pgAdmin (host, port, db, user, pass).
+
+--------------------------------------------------------------------------------
+PHASE 5 — ADMIN PHP CONFIG (REQUIRED)
+--------------------------------------------------------------------------------
+  1. Ensure this file exists:
+       admin-web/php/includes/config.local.php
+  2. It must override config.php with your real DB settings, for example:
+       host, port, name (database name), user, password.
+  3. If this file is missing or wrong, admin login and API will fail.
+
+--------------------------------------------------------------------------------
+PHASE 6 — COMPOSER (PHP DEPENDENCIES)
+--------------------------------------------------------------------------------
+  1. Open a terminal.
+  2. cd to admin-web
+  3. Run: composer install
+  4. This creates/updates admin-web/vendor/ (Stripe, Dompdf, etc.).
+
+--------------------------------------------------------------------------------
+PHASE 7 — API / STRIPE / OPTIONAL CONFIG
+--------------------------------------------------------------------------------
+  1. API health: open in browser (adjust port and folder):
+       http://localhost:8080/final/admin-web/api/
+     Expect JSON with status ok / version info.
+  2. For payments: configure admin-web/api/config/stripe.php (test keys).
+  3. Flutter must use the matching publishable key in stripe_config.dart.
+  4. Optional: company.local.json — only if you use it.
+
+--------------------------------------------------------------------------------
+PHASE 8 — ADMIN WEB (BROWSER)
+--------------------------------------------------------------------------------
+  1. Open:
+       http://localhost:PORT/final/admin-web/php/login_page.php
+  2. Sign in with an admin user that exists in the database.
+  3. Use dashboard, bookings, slots, packages, users, refunds, settings, etc.
+  4. Slot demand AI page reads ai_recommendations; run scoring after ML is set up.
+
+--------------------------------------------------------------------------------
+PHASE 9 — FLUTTER CUSTOMER APP
+--------------------------------------------------------------------------------
+  1. cd customer-app
+  2. flutter pub get
+  3. Set API URL in lib/core/api/api_client.dart (resolveApiBaseUrl):
+       - Same PC browser/desktop: http://localhost:PORT/final/admin-web/api
+       - Android emulator: http://10.0.2.2:PORT/final/admin-web/api
+  4. flutter run
+  5. After changing the API URL, do a full restart (not only hot reload).
+  6. Physical phone: use your PC’s LAN IP and allow firewall on Apache port.
+
+--------------------------------------------------------------------------------
+PHASE 10 — ML PIPELINE (OPTIONAL)
+--------------------------------------------------------------------------------
+  1. cd ml/loyalty_ml
+  2. Copy .env.example to .env if needed.
+  3. Set PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD to MATCH the same
+     database name and credentials as admin-web config.local.php.
+  4. python -m venv .venv  → activate → pip install -r requirements.txt
+  5. Run: python pipeline.py
+  6. Confirm table public.ai_recommendations has rows (admin Slot demand AI).
+  7. Admin “Run AI scoring” uses config loyalty_ml paths; fix python path if
+     the button fails on your PC.
+
+--------------------------------------------------------------------------------
+PHASE 11 — QUICK SMOKE TESTS
+--------------------------------------------------------------------------------
+  [ ] PostgreSQL running
+  [ ] Apache running; PHP pgsql extensions on
+  [ ] config.local.php correct
+  [ ] GET .../admin-web/api/ returns OK JSON
+  [ ] Admin login works
+  [ ] Flutter registers/logs in and hits API (emulator uses 10.0.2.2)
+  [ ] Optional: pipeline.py runs and admin AI page shows data
+
+--------------------------------------------------------------------------------
+PHASE 12 — COMMON FAILURES
+--------------------------------------------------------------------------------
+  - Blank page / database error: config.local.php or pdo_pgsql not enabled
+  - Flutter “connection refused”: wrong port, Apache off, or used localhost on
+    emulator instead of 10.0.2.2
+  - ML success but empty admin AI table: Python .env PGDATABASE ≠ PHP database
+  - 404: wrong folder name in URL or DocumentRoot
+
+--------------------------------------------------------------------------------
+REFERENCE FILES IN REPO ROOT (READ THESE FOR MORE DETAIL)
+--------------------------------------------------------------------------------
+  CURSOR_AGENT_HANDOFF.txt      — URLs, stack, paths
+  CURSOR_AGENT_NEW_PC_WAMP.md   — deeper migration playbook
+  LOCAL_DEV_SETTINGS.txt        — ports, api_client, Stripe file paths
+  HANDOFF.md                    — recent changes summary
+  NEXT_AGENT_HANDOFF.txt        — long customer-app / feature notes
+
+================================================================================
+  END
+================================================================================
